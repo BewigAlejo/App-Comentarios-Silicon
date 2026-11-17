@@ -4,7 +4,7 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, DELETE');
 header('Access-Control-Allow-Headers: Content-Type');
 
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../src/bootstrap.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -37,8 +37,10 @@ switch ($method) {
 }
 
 function getComments($pdo) {
-    $stmt = $pdo->query("SELECT id, author, content, created_at FROM comments ORDER BY created_at DESC");
-    $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $commentRepository = new CommentRepository($pdo);
+    $replyRepository = new ReplyRepository($pdo);
+    $queryService = new CommentQueryService($commentRepository, $replyRepository);
+    $comments = $queryService->getComments();
     echo json_encode(['success' => true, 'comments' => $comments]);
 }
 

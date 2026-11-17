@@ -204,3 +204,71 @@ footer {
     margin-bottom: 16px;
     font-size: 0.9rem;
 }
+
+.replies-list {
+    margin: 16px 0 0 24px;
+}
+
+.reply-card {
+    border-left: 3px solid var(--primary);
+    background: var(--bg);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+
+.reply-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.reply-author {
+    color: var(--primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.reply-date {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.reply-content {
+    color: var(--text);
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+}
+
+.reply-form {
+    border-top: 1px solid var(--border);
+    margin-top: 16px;
+    padding-top: 16px;
+}
+
+.reply-form h3 {
+    font-size: 1rem;
+    margin-bottom: 12px;
+}
+
+.reply-form .form-group {
+    margin-bottom: 12px;
+}
+
+.reply-form .btn-primary {
+    padding: 8px 18px;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 520px) {
+    .replies-list {
+        margin-left: 12px;
+    }
+
+    .reply-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+    }
+}
