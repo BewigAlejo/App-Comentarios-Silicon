@@ -1,0 +1,142 @@
+# spec-002-seguridad — Requisitos de seguridad
+
+## 1. Propósito y alcance
+
+Esta especificación registra los requisitos de seguridad derivados de la auditoría inicial de la
+App de Comentarios. No reemplaza ni renumera los requisitos de
+`spec-001-publicar-comentarios/requirements.md`; los complementa.
+
+El alcance de esta fase es documental y de línea base de pruebas. Los requisitos que dependen de
+funcionalidades todavía no implementadas (imágenes, denuncias, autenticación) se declaran como
+pendientes y no se presentan como controles existentes.
+
+## 2. Convenciones de estado
+
+- **Satisfecho**: existe implementación verificable y el criterio de aceptación se cumple.
+- **Parcial**: el control existe solo para una parte del alcance o tiene una brecha conocida.
+- **Incumplido**: existe una implementación que contradice el requisito.
+- **Pendiente de implementación**: el control todavía no existe o no es exigible en el código actual.
+
+Un estado describe el repositorio en el commit base de la Semana 11, no una intención futura.
+
+## 3. Requisitos
+
+### SEC-001 — Validación de contenido en el servidor
+
+- **Identificador**: SEC-001
+- **Enunciado verificable**: todo contenido textual de comentario o respuesta debe validarse en el
+  servidor antes de persistirse: no vacío, no compuesto exclusivamente por espacios y con longitud
+  entre 3 y 500 caracteres medidos como caracteres Unicode.
+- **Criterio de aceptación**: una solicitud con contenido vacío, solo espacios, de menos de 3
+  caracteres o de más de 500 caracteres se rechaza y no se persiste, con independencia de las
+  validaciones de la interfaz.
+- **Mecanismo de verificación**: pruebas `RES-001` a `RES-010` sobre `ReplyService`; inspección de
+  `api/comments.php`; prueba de regresión del defecto de comentarios en la fase siguiente.
+- **Relación con la especificación original**: RN-001, RN-002 y D-01.
+- **Estado actual**: **Parcial**. `src/modules/replies/ReplyService.php` valida respuestas con
+  `mb_strlen` (o `preg_match_all('/./us', ...)`) y rango 3–500. `api/comments.php` sigue usando
+  `strlen()`, un máximo de 1000 y no aplica mínimo; además acepta contenido que queda vacío después
+  de `trim()`. Es un defecto abierto y no se corrige en esta fase.
+
+### SEC-002 — Operaciones destructivas autorizadas
+
+- **Identificador**: SEC-002
+- **Enunciado verificable**: toda operación destructiva, en particular la eliminación de
+  comentarios, debe exigir autorización explícita. Si la operación está fuera del alcance vigente,
+  el sistema debe denegarla.
+- **Criterio de aceptación**: una solicitud `DELETE` sin autorización verificable no elimina datos y
+  responde con un código de rechazo (por ejemplo 401, 403 o 405).
+- **Mecanismo de verificación**: inspección de `api/comments.php`; prueba de regresión bloqueante en
+  la fase siguiente.
+- **Relación con la especificación original**: F-RES-001 declara fuera de alcance editar o eliminar;
+  D-05 prohíbe la eliminación automática por una denuncia. La eliminación de comentarios no forma
+  parte de las features habilitadas.
+- **Estado actual**: **Incumplido**. `api/comments.php` implementa `DELETE` sin autenticación ni
+  autorización. El endpoint debe denegarse o protegerse antes de considerar cumplido el requisito.
+
+### SEC-003 — Política de orígenes permitidos
+
+- **Identificador**: SEC-003
+- **Enunciado verificable**: la API debe declarar explícitamente los orígenes autorizados para
+  consumirla y no debe responder con `Access-Control-Allow-Origin: *` en un entorno publicado.
+- **Criterio de aceptación**: las respuestas CORS incluyen únicamente orígenes configurados; un
+  origen no autorizado no recibe una cabecera que lo habilite.
+- **Mecanismo de verificación**: inspección de cabeceras en `api/comments.php` y
+  `api/replies.php`; prueba automatizada de cabeceras en una fase posterior.
+- **Relación con la especificación original**: auditoría inicial. No deriva de RN-001 a RN-012.
+- **Estado actual**: **Incumplido**. Ambos endpoints envían `Access-Control-Allow-Origin: *`.
+
+### SEC-004 — Configuración sin credenciales embebidas
+
+- **Identificador**: SEC-004
+- **Enunciado verificable**: la configuración no debe contener credenciales embebidas y debe obtener
+  host, base, usuario y contraseña de variables de entorno.
+- **Criterio de aceptación**: no hay credenciales en archivos versionados; con variables
+  obligatorias ausentes la aplicación falla de forma controlada; `DB_PASS` no tiene un valor
+  privilegiado predeterminado.
+- **Mecanismo de verificación**: pruebas `CFG-001`, `CFG-002` y `CFG-003`; inspección de
+  `config.php` y `.env.example`; escaneo local con Gitleaks; escaneo obligatorio de secretos en CI
+  (pendiente de incorporar en el workflow).
+- **Relación con la especificación original**: auditoría inicial. Complementa D-01 en la capa de
+  configuración.
+- **Estado actual**: **Parcial**. La configuración segura está comprobada: `config.php` lee variables
+  de entorno, exige `DB_HOST`, `DB_NAME` y `DB_USER`, deja `DB_PASS` opcional con valor vacío, y
+  `.env.example` no contiene credenciales reales. El escaneo obligatorio de secretos dentro de CI
+  todavía no está implementado, por lo que la verificación no se considera completa.
+
+### SEC-005 — Validaciones de seguridad para imágenes
+
+- **Identificador**: SEC-005
+- **Enunciado verificable**: cuando se implemente la funcionalidad de imágenes, el servidor debe
+  validar el tipo real de archivo (MIME), la extensión permitida, el tamaño máximo de 5 MB y el
+  contenido, y debe almacenar los archivos separados de los datos estructurados.
+- **Criterio de aceptación**: un archivo con formato no permitido, extensión falsa, contenido
+  inconsistente o tamaño mayor a 5 MB se rechaza y no se asocia al comentario.
+- **Mecanismo de verificación**: pruebas automatizadas de `ImageService`/`ImageStorage` cuando
+  exista implementación; revisión de la asociación imagen-comentario.
+- **Relación con la especificación original**: RN-005, RN-006, RN-007, RN-008, F-COM-003 CA-3 y
+  CA-4, D-03 y D-04.
+- **Estado actual**: **Pendiente de implementación**. `src/modules/images/` contiene solo andamiaje
+  estructural, sin validaciones ni almacenamiento.
+
+### SEC-006 — Control de dependencias nuevas
+
+- **Identificador**: SEC-006
+- **Enunciado verificable**: toda dependencia nueva debe justificarse, verificarse en procedencia y
+  versión, y quedar registrada antes de incorporarse al repositorio.
+- **Criterio de aceptación**: no se incorporan dependencias sin revisión documentada; no se ejecutan
+  gestores de paquetes sobre manifiestos inexistentes.
+- **Mecanismo de verificación**: revisión de cambios y de manifiestos; inventario de dependencias en
+  cada fase.
+- **Relación con la especificación original**: auditoría inicial.
+- **Estado actual**: **Pendiente de implementación**. No hay `composer.json` ni `package.json` de
+  aplicación; el runner y el pipeline de esta fase usan PHP y Node nativos sin dependencias
+  externas.
+
+### SEC-007 — Revisión obligatoria de archivos sensibles del pipeline
+
+- **Identificador**: SEC-007
+- **Enunciado verificable**: los archivos sensibles del pipeline (workflows, configuración de CI,
+  scripts de pruebas y configuración de seguridad) deben someterse a revisión humana antes de
+  integrarse.
+- **Criterio de aceptación**: todo cambio en `.github/workflows/`, `tests/` o configuración sensible
+  cuenta con revisión humana registrada antes del merge.
+- **Mecanismo de verificación**: revisión humana documentada; protección de ramas y revisores
+  obligatorios en una fase posterior.
+- **Relación con la especificación original**: auditoría inicial.
+- **Estado actual**: **Pendiente de implementación**. Es un control de proceso; no se configura en
+  esta fase y no debe presentarse como bloqueo técnico activo.
+
+## 4. Fuera de alcance de esta especificación
+
+- Implementar autenticación, autorización, imágenes o denuncias.
+- Corregir el defecto de `api/comments.php` o las migraciones.
+- Configurar protección de ramas, SAST, SCA o Gitleaks dentro de CI (fase siguiente).
+- Ejecutar despliegues.
+
+## 5. Advertencia de alcance
+
+Las reglas de `AGENTS.md` y esta especificación orientan al agente y al revisor humano. No
+constituyen, por sí solas, mecanismos técnicos de bloqueo. Los controles ejecutables se materializan
+en pruebas y en el workflow, y las brechas declaradas no deben interpretarse como cobertura
+funcional completa.
