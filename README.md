@@ -18,8 +18,8 @@ ordena la documentación, las evidencias y la configuración para las semanas 11
 | Listar respuestas junto al comentario | Implementado |
 | Adjuntar imágenes | Especificado; solo existe andamiaje estructural |
 | Denunciar comentarios | Especificado; solo existe andamiaje estructural |
-| Tests automatizados | No implementados |
-| Pipeline de CI | No implementado |
+| Tests automatizados | Línea base implementada con PHP nativo (`tests/`) |
+| Pipeline de CI | Workflow creado en `.github/workflows/ci.yml`; ejecución remota no verificada |
 
 > Las funcionalidades especificadas pero no implementadas no deben presentarse como terminadas.
 > El detalle de las brechas conocidas está en [Limitaciones y próximos pasos](#limitaciones-y-proximos-pasos).
@@ -65,22 +65,26 @@ Navegador
 
 ```text
 .
+├── .github/workflows/                    # Pipeline de CI
 ├── api/                                  # Endpoints HTTP
 ├── css/                                  # Estilos
 ├── docs/
 │   ├── evidencias/
 │   │   ├── semana-06/
 │   │   ├── semana-07/
-│   │   └── semana-10/
+│   │   ├── semana-10/
+│   │   └── semana-11/
 │   └── trazabilidad-del-curso.md
 ├── js/                                   # Lógica de frontend
 ├── spec-001-publicar-comentarios/        # Especificaciones SDD
+├── spec-002-seguridad/                   # Requisitos y tareas de seguridad
 ├── sql/                                  # Esquema y migraciones
 ├── src/                                  # Servicios, consultas y persistencia
+├── tests/                                # Runner, pruebas y trazabilidad
 ├── uploads/                              # Archivos cargados (ignorado)
 ├── .env.example                          # Plantilla de variables de entorno
 ├── .gitignore
-├── AGENTS.md                             # Protocolo de memoria MEM-01
+├── AGENTS.md                             # Memoria MEM-01 y reglas de seguridad
 ├── config.php                            # Carga de configuración desde el entorno
 └── README.md
 ```
@@ -187,14 +191,57 @@ Controles existentes:
 - Evidencias publicadas como copias saneadas; los originales permanecen sin rastrear.
 - `.gitignore` excluye configuración privada, dependencias, archivos subidos, logs, backups y
   reportes de seguridad.
+- Runner de pruebas nativo y gate de trazabilidad (`tests/`).
+- Workflow de CI con permisos de solo lectura (creado; ejecución remota no verificada).
 
 Controles no implementados o pendientes:
 
-- Pipeline de CI, required checks y approval gates.
+- required checks, protección de ramas y approval gates.
 - Autenticación y autorización de la API.
-- Pruebas automatizadas.
 - Corrección de la validación de longitud en `api/comments.php`.
-- Escaneo de secretos automatizado en CI.
+- SAST, SCA y escaneo de secretos automatizado en CI.
+- Pruebas HTTP/UI y de persistencia real; las unitarias usan dobles.
+
+## Pruebas automatizadas y CI
+
+La línea base usa PHP nativo, sin Composer, PHPUnit ni dependencias externas.
+
+- `tests/run.php`: ejecuta los casos de `tests/unit/`, muestra requisito, entrada, esperado y
+  obtenido, elimina resultados previos y escribe `tests/results/latest.json` con `run_id`,
+  `generated_at` y el estado de cada prueba.
+- `tests/bootstrap.php`: utilidades de aserción y carga de las clases bajo prueba.
+- `tests/unit/ReplyServiceTest.php`: validación de respuestas con dobles de repositorio.
+- `tests/unit/ConfigurationTest.php`: configuración por variables de entorno sintéticas, rechazo
+  controlado y ausencia de valores privilegiados.
+- `tests/spec-map.json`: mapa entre requisitos y pruebas, con evidencia manual complementaria
+  cuando corresponde.
+- `tests/spec-coverage.php`: valida el mapa contra la ejecución real; rechaza resultados obsoletos
+  (por defecto mayores a 3600 s), sin `run_id`, provenientes del self-check o con pruebas del
+  catálogo sin ejecutar.
+
+Comandos locales:
+
+```powershell
+php tests/run.php
+php tests/spec-coverage.php
+php tests/run.php --self-check
+```
+
+`tests/run.php` termina con código 0 solo si todas las pruebas ejecutadas pasan; termina con un
+código distinto de cero si alguna falla o si no se ejecutó ninguna. `--self-check` agrega un fallo
+sintético para verificar que el runner detecta FAIL y no introduce defectos persistentes en la
+aplicación.
+
+El workflow `.github/workflows/ci.yml` se dispara con `pull_request` y `push` hacia `main`, declara
+`contents: read`, usa `ubuntu-latest` y timeouts explícitos. Las acciones se referencian por SHA
+completo verificado, con la versión documentada en comentarios. Los checkout usan
+`persist-credentials: false`; PHP declara `mbstring`. El job `quality` ejecuta lint PHP,
+`node --check`, limpia resultados previos, corre las pruebas y publica el artefacto de resultados.
+El job `spec-coverage` depende de `quality` y verifica la trazabilidad contra esa ejecución real,
+rechazando resultados obsoletos.
+
+> La ejecución remota del workflow todavía no se comprobó. SAST, SCA y Gitleaks en CI se
+> incorporarán en la fase siguiente.
 
 ## Trazabilidad del curso
 
@@ -232,7 +279,8 @@ Limitaciones funcionales conocidas:
 - Imágenes y denuncias solo tienen andamiaje estructural.
 - La API no tiene autenticación ni autorización; el endpoint de eliminación y la configuración
   CORS deben revisarse antes de un uso real.
-- No hay tests automatizados ni pipeline de CI.
+- La línea base de pruebas usa dobles y no demuestra persistencia real; la ejecución remota del
+  workflow no se comprobó.
 - No hay evidencia completa de ejecución de las semanas 2–5, 8 y 9.
 - El archivo de diseño se llama `desing.md` por compatibilidad histórica; no se renombra en esta
   fase.
@@ -241,7 +289,7 @@ Próximos pasos:
 
 1. Corregir la validación de comentarios con pruebas trazables.
 2. Implementar imágenes y denuncias según la especificación.
-3. Incorporar tests automatizados y un pipeline de calidad y seguridad.
+3. Ampliar la línea base de pruebas y verificar el pipeline de calidad y seguridad en remoto.
 4. Configurar protección de ramas, required checks y approval gates en el fork personal.
 5. Completar la evidencia de la Semana 11 y preparar la defensa de la Semana 12.
 
