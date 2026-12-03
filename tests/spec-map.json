@@ -193,8 +193,8 @@
     },
     "SEC-001": {
       "status": "partial",
-      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010"],
-      "justification": "Las respuestas están cubiertas; api/comments.php mantiene el defecto de validación de contenido."
+      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010", "WF-005"],
+      "justification": "Las respuestas están cubiertas y el job SAST está definido e implementado; api/comments.php mantiene el defecto de validación de contenido. Semgrep no se ejecutó localmente ni remotamente en esta fase y no demuestra ausencia de vulnerabilidades de autorización."
     },
     "SEC-002": {
       "status": "pending_implementation",
@@ -208,8 +208,8 @@
     },
     "SEC-004": {
       "status": "partial",
-      "tests": ["CFG-001", "CFG-002", "CFG-003"],
-      "justification": "La configuración segura por variables de entorno está comprobada con CFG-001, CFG-002 y CFG-003 y con Gitleaks local. El escaneo obligatorio de secretos en CI (Gitleaks dentro del workflow) sigue pendiente, por lo que el requisito no se declara completamente cubierto."
+      "tests": ["CFG-001", "CFG-002", "CFG-003", "WF-001", "WF-004"],
+      "justification": "La configuración segura y Gitleaks local están comprobados; el job secrets está definido e implementado con Gitleaks 8.30.1 y checksum oficial. Su ejecución remota y su obligatoriedad mediante protección de rama siguen pendientes."
     },
     "SEC-005": {
       "status": "pending_implementation",
@@ -217,9 +217,9 @@
       "justification": "Las validaciones de seguridad de imágenes dependen de una funcionalidad todavía no implementada."
     },
     "SEC-006": {
-      "status": "pending_implementation",
-      "tests": [],
-      "justification": "No existe un procedimiento automatizado de control de dependencias; en esta fase no hay manifiestos de aplicación."
+      "status": "partial",
+      "tests": ["WF-002", "WF-003", "WF-004"],
+      "justification": "El workflow implementa Dependency Review para PR con umbral high, detección de manifiestos de aplicación y verificación de acciones fijadas por SHA. No hay dependencias de aplicación actuales; Dependency Review no se ejecutó localmente ni remotamente y no existe protección de rama. Un inventario vacío no constituye una auditoría SCA satisfactoria."
     },
     "SEC-007": {
       "status": "pending_test",
