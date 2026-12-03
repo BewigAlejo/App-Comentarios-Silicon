@@ -23,7 +23,7 @@ especificado.
 | 8 | Skill de validación de datos | `.opencode/skills/validacion-datos/SKILL.md` | Skill disponible y utilizable; no hay registro completo de ejecución de la semana | Artefacto disponible; ejecución no documentada | `.opencode/skills/validacion-datos/SKILL.md` (sin cambios) |
 | 9 | Preparación multiagente | Commit `a6f6eb5`; ramas `feature/seguridad-validacion` y `feature/respuestas-ui`; worktrees `backend-worker` y `frontend-worker` | Evidencia estructural de Git; no hay pruebas ni ejecuciones registradas en este repositorio | Estructura verificable; pruebas no documentadas | Ramas y worktrees existentes (no se copian) |
 | 10 | Memoria y Human in the Loop | `evidencia-semana-10.md`; memorias Engram #1–#3 | Registro de verificación de Engram, memorias y controles | Completada; original conservado sin rastrear | `docs/evidencias/semana-10/` (copia saneada) |
-| 11 | Organización integral, documentación y seguridad previa a la publicación | Este documento; README; copias saneadas; configuración segura | Registro de la actividad en curso; no hay pipeline implementado todavía | En curso | `docs/`, `README.md`, `config.php`, `.env.example` |
+| 11 | Organización integral, calidad y auditorías automáticas de seguridad | `README.md`; `.github/workflows/ci.yml`; pruebas nativas; spec-002; evidencia de Semana 11; PR #1 | Fase 1.1 confirmada por captura del usuario con 2/2 checks en 26 segundos; Fase 2 implementada localmente con SAST, Gitleaks, Dependency Review y cron, todavía sin ejecución remota | En curso: Fase 1.1 publicada; Fase 2 pendiente de revisión humana y ejecución remota | `docs/evidencias/semana-11/`, `.github/workflows/ci.yml`, `tests/`, `spec-002-seguridad/` |
 | 12 | Defensa | No hay artefactos de defensa en este repositorio | No disponible | Pendiente | No se crea carpeta |
 
 ## Integridad de evidencias
@@ -50,16 +50,21 @@ verificadores de contraseña. No se modificaron resultados ni códigos de salida
 
 ## Estado de Git al momento del inventario
 
-- HEAD: `a6f6eb5e09b914d24980167631f363dcb515f6b9`
+- HEAD inicial de Fase 2: `a55bdf201077febffa61276ba8170f1b78f97d1a`
 - Rama de trabajo: `feature/semana-11-organizacion-ci`
 - `origin/main`: `aa9d205`
 - `semana11/main`: `aa9d205`
-- Worktrees: `Sprint-de-Vibe-Coding-Fallido` (`main`), `backend-worker`
+- Worktrees: `Sprint-de-Vibe-Coding-Fallido` (`feature/semana-11-organizacion-ci`), `backend-worker`
   (`feature/seguridad-validacion`), `frontend-worker` (`feature/respuestas-ui`)
 
 ## Limitaciones
 
-- No hay tests automatizados ni pipeline de CI en este repositorio.
+- La ejecución remota confirmada corresponde a Fase 1.1; los jobs de seguridad de Fase 2 no se
+  ejecutaron todavía.
+- Semgrep y Dependency Review no están disponibles localmente y no se instalaron dependencias
+  adicionales para simularlos.
+- No hay dependencias de aplicación; este inventario vacío no es una auditoría SCA ejecutada.
+- No hay required checks, protección de rama ni `CODEOWNERS` configurados.
 - Las semanas 2–5, 8, 9 y 12 no cuentan con un registro completo de ejecución.
 - La evidencia de Semana 9 es estructural (commit, ramas y worktrees), no funcional.
 - Las copias saneadas no sustituyen a los originales ni a las pruebas.

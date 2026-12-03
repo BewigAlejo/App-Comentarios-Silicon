@@ -19,7 +19,7 @@ ordena la documentación, las evidencias y la configuración para las semanas 11
 | Adjuntar imágenes | Especificado; solo existe andamiaje estructural |
 | Denunciar comentarios | Especificado; solo existe andamiaje estructural |
 | Tests automatizados | Línea base implementada con PHP nativo (`tests/`) |
-| Pipeline de CI | Workflow creado en `.github/workflows/ci.yml`; ejecución remota no verificada |
+| Pipeline de CI | Fase 1.1 confirmada en PR #1 (2/2 checks); gates de Fase 2 configurados localmente y sin ejecución remota |
 
 > Las funcionalidades especificadas pero no implementadas no deben presentarse como terminadas.
 > El detalle de las brechas conocidas está en [Limitaciones y próximos pasos](#limitaciones-y-proximos-pasos).
@@ -192,14 +192,19 @@ Controles existentes:
 - `.gitignore` excluye configuración privada, dependencias, archivos subidos, logs, backups y
   reportes de seguridad.
 - Runner de pruebas nativo y gate de trazabilidad (`tests/`).
-- Workflow de CI con permisos de solo lectura (creado; ejecución remota no verificada).
+- Workflow de CI con permisos mínimos y acciones fijadas por SHA completo.
+- SAST bloqueante con Semgrep Community Edition para PHP, JavaScript, SQLi, XSS y OWASP.
+- Gitleaks 8.30.1 bloqueante sobre historial y árbol candidato, con checksum oficial verificado.
+- Dependency Review para pull requests con umbral `high`, detección de manifiestos nuevos y control
+  de referencias SHA de las GitHub Actions.
+- Auditoría semanal configurada para los lunes a las 06:00 UTC y ejecución manual disponible.
 
 Controles no implementados o pendientes:
 
-- required checks, protección de ramas y approval gates.
+- Ejecución remota de los jobs de seguridad de Fase 2.
+- required checks, protección de ramas, `CODEOWNERS` y approval gates.
 - Autenticación y autorización de la API.
 - Corrección de la validación de longitud en `api/comments.php`.
-- SAST, SCA y escaneo de secretos automatizado en CI.
 - Pruebas HTTP/UI y de persistencia real; las unitarias usan dobles.
 
 ## Pruebas automatizadas y CI
@@ -213,6 +218,8 @@ La línea base usa PHP nativo, sin Composer, PHPUnit ni dependencias externas.
 - `tests/unit/ReplyServiceTest.php`: validación de respuestas con dobles de repositorio.
 - `tests/unit/ConfigurationTest.php`: configuración por variables de entorno sintéticas, rechazo
   controlado y ausencia de valores privilegiados.
+- `tests/unit/WorkflowSecurityTest.php`: verifica que los gates de seguridad estén definidos de
+  forma bloqueante, con versiones y referencias inmutables; no sustituye su ejecución remota.
 - `tests/spec-map.json`: mapa entre requisitos y pruebas, con evidencia manual complementaria
   cuando corresponde.
 - `tests/spec-coverage.php`: valida el mapa contra la ejecución real; rechaza resultados obsoletos
@@ -232,16 +239,31 @@ código distinto de cero si alguna falla o si no se ejecutó ninguna. `--self-ch
 sintético para verificar que el runner detecta FAIL y no introduce defectos persistentes en la
 aplicación.
 
-El workflow `.github/workflows/ci.yml` se dispara con `pull_request` y `push` hacia `main`, declara
-`contents: read`, usa `ubuntu-latest` y timeouts explícitos. Las acciones se referencian por SHA
-completo verificado, con la versión documentada en comentarios. Los checkout usan
-`persist-credentials: false`; PHP declara `mbstring`. El job `quality` ejecuta lint PHP,
-`node --check`, limpia resultados previos, corre las pruebas y publica el artefacto de resultados.
-El job `spec-coverage` depende de `quality` y verifica la trazabilidad contra esa ejecución real,
-rechazando resultados obsoletos.
+El workflow `.github/workflows/ci.yml` se dispara con `pull_request` y `push` hacia `main`, permite
+`workflow_dispatch` y programa una auditoría los lunes a las 06:00 UTC. `quality` y
+`spec-coverage` conservan el comportamiento de Fase 1.1. Los jobs nuevos son:
 
-> La ejecución remota del workflow todavía no se comprobó. SAST, SCA y Gitleaks en CI se
-> incorporarán en la fase siguiente.
+- `sast`: Semgrep Community Edition 1.188.0, imagen oficial fijada por digest, reglas oficiales de
+  PHP, JavaScript, SQLi, XSS y OWASP, métricas desactivadas y `--error` bloqueante. Los packs del
+  registro oficial son mutables; el motor y la imagen sí están fijados.
+- `secrets`: Gitleaks 8.30.1 descargado desde el release oficial y validado con SHA-256; usa
+  `fetch-depth: 0`, `gitleaks git` y `gitleaks dir`, redacción completa y salida no cero ante
+  hallazgos. No publica reportes con posibles credenciales.
+- `dependencies`: detecta archivos de dependencias de aplicación nuevos, exige actualizar el gate
+  antes de aprobarlos, verifica SHA completos para las GitHub Actions y ejecuta Dependency Review
+  v5.0.1 solo en pull requests. El umbral `high` bloquea vulnerabilidades altas y críticas por su
+  impacto potencial; las severidades inferiores quedan informadas sin convertirse en un bypass.
+
+Actualmente no hay `composer.json`, `composer.lock`, `package.json` ni `package-lock.json` de
+aplicación. Esta ausencia no equivale a una auditoría SCA satisfactoria. La API pública de GitHub
+confirmó que el dependency graph está disponible y devolvió un SBOM con un único paquete raíz, sin
+dependencias de aplicación. Un error posterior de permisos o del servicio no se oculta. Las
+dependencias del workflow se controlan mediante SHA completo y revisión humana.
+
+> La captura aportada por el usuario confirma la primera ejecución remota de Fase 1.1 en el PR #1:
+> dos checks aprobados de dos y 26 segundos. Los jobs de Fase 2 aún no se ejecutaron remotamente.
+> `schedule` y `workflow_dispatch` requieren que el workflow esté disponible en la rama principal
+> para su funcionamiento habitual.
 
 ## Trazabilidad del curso
 
@@ -256,7 +278,7 @@ El inventario completo está en [`docs/trazabilidad-del-curso.md`](docs/trazabil
 | 8 | Skill de validación de datos | Artefacto disponible; ejecución no documentada | [Skill](.opencode/skills/validacion-datos/SKILL.md) |
 | 9 | Preparación multiagente | Evidencia estructural (commit, ramas y worktrees) | Commit `a6f6eb5` |
 | 10 | Memoria y Human in the Loop | Completada | [Semana 10](docs/evidencias/semana-10/) |
-| 11 | Organización, documentación y seguridad previa | En curso | Este README y `docs/` |
+| 11 | Organización, documentación y auditorías de seguridad | Fase 1.1 publicada; Fase 2 configurada localmente | [Semana 11](docs/evidencias/semana-11/) |
 | 12 | Defensa | Pendiente | No disponible |
 
 ## Documentos relacionados
@@ -279,8 +301,10 @@ Limitaciones funcionales conocidas:
 - Imágenes y denuncias solo tienen andamiaje estructural.
 - La API no tiene autenticación ni autorización; el endpoint de eliminación y la configuración
   CORS deben revisarse antes de un uso real.
-- La línea base de pruebas usa dobles y no demuestra persistencia real; la ejecución remota del
-  workflow no se comprobó.
+- La línea base de pruebas usa dobles y no demuestra persistencia real. Fase 1.1 sí tiene evidencia
+  remota; Semgrep, Gitleaks en CI y Dependency Review de Fase 2 todavía no.
+- Semgrep y Dependency Review no están disponibles localmente y no se instalaron herramientas
+  adicionales. Un SAST exitoso no demuestra ausencia de fallos de autorización.
 - No hay evidencia completa de ejecución de las semanas 2–5, 8 y 9.
 - El archivo de diseño se llama `desing.md` por compatibilidad histórica; no se renombra en esta
   fase.
@@ -289,9 +313,12 @@ Próximos pasos:
 
 1. Corregir la validación de comentarios con pruebas trazables.
 2. Implementar imágenes y denuncias según la especificación.
-3. Ampliar la línea base de pruebas y verificar el pipeline de calidad y seguridad en remoto.
+3. Ejecutar remotamente los jobs de Fase 2 y revisar los hallazgos reales de Semgrep y Dependency
+   Review sin desactivar controles.
 4. Configurar protección de ramas, required checks y approval gates en el fork personal.
-5. Completar la evidencia de la Semana 11 y preparar la defensa de la Semana 12.
+5. Incorporar manifiestos, lockfiles y auditoría efectiva antes de aceptar dependencias de
+   aplicación futuras.
+6. Completar la evidencia de la Semana 11 y preparar la defensa de la Semana 12.
 
 ---
 

@@ -19,6 +19,19 @@ pendientes y no se presentan como controles existentes.
 
 Un estado describe el repositorio en el commit base de la Semana 11, no una intención futura.
 
+### 2.1 Niveles de verificación de controles
+
+Para evitar declarar satisfecho un control solo por estar documentado, se distinguen estos niveles:
+
+- **Control definido**: el requisito, su alcance y su criterio de aceptación están documentados.
+- **Control implementado**: existe una prueba, configuración o job ejecutable en el repositorio.
+- **Control ejecutado localmente**: existe una ejecución reproducible en el entorno local.
+- **Control ejecutado remotamente**: existe evidencia verificable de su ejecución en GitHub Actions.
+- **Control obligatorio mediante protección de rama**: el check es requerido antes del merge.
+
+Un control implementado puede no haber sido ejecutado todavía. Un SAST sin hallazgos tampoco
+demuestra la ausencia de vulnerabilidades de autorización o de lógica de negocio.
+
 ## 3. Requisitos
 
 ### SEC-001 — Validación de contenido en el servidor
@@ -30,13 +43,15 @@ Un estado describe el repositorio en el commit base de la Semana 11, no una inte
 - **Criterio de aceptación**: una solicitud con contenido vacío, solo espacios, de menos de 3
   caracteres o de más de 500 caracteres se rechaza y no se persiste, con independencia de las
   validaciones de la interfaz.
-- **Mecanismo de verificación**: pruebas `RES-001` a `RES-010` sobre `ReplyService`; inspección de
-  `api/comments.php`; prueba de regresión del defecto de comentarios en la fase siguiente.
+- **Mecanismo de verificación**: pruebas `RES-001` a `RES-010` y `WF-005`; inspección de
+  `api/comments.php`; job SAST bloqueante con Semgrep para PHP, JavaScript, SQLi, XSS y OWASP;
+  prueba de regresión del defecto de comentarios en una fase posterior.
 - **Relación con la especificación original**: RN-001, RN-002 y D-01.
 - **Estado actual**: **Parcial**. `src/modules/replies/ReplyService.php` valida respuestas con
   `mb_strlen` (o `preg_match_all('/./us', ...)`) y rango 3–500. `api/comments.php` sigue usando
   `strlen()`, un máximo de 1000 y no aplica mínimo; además acepta contenido que queda vacío después
-  de `trim()`. Es un defecto abierto y no se corrige en esta fase.
+  de `trim()`. El job SAST está implementado pero no ejecutado local ni remotamente. Es un defecto
+  abierto y no se corrige en esta fase.
 
 ### SEC-002 — Operaciones destructivas autorizadas
 
@@ -74,15 +89,15 @@ Un estado describe el repositorio en el commit base de la Semana 11, no una inte
 - **Criterio de aceptación**: no hay credenciales en archivos versionados; con variables
   obligatorias ausentes la aplicación falla de forma controlada; `DB_PASS` no tiene un valor
   privilegiado predeterminado.
-- **Mecanismo de verificación**: pruebas `CFG-001`, `CFG-002` y `CFG-003`; inspección de
-  `config.php` y `.env.example`; escaneo local con Gitleaks; escaneo obligatorio de secretos en CI
-  (pendiente de incorporar en el workflow).
+- **Mecanismo de verificación**: pruebas `CFG-001`, `CFG-002`, `CFG-003`, `WF-001` y `WF-004`;
+  inspección de `config.php` y `.env.example`; Gitleaks local; job `secrets` bloqueante con Gitleaks
+  8.30.1, checksum oficial, historial completo y árbol candidato.
 - **Relación con la especificación original**: auditoría inicial. Complementa D-01 en la capa de
   configuración.
-- **Estado actual**: **Parcial**. La configuración segura está comprobada: `config.php` lee variables
-  de entorno, exige `DB_HOST`, `DB_NAME` y `DB_USER`, deja `DB_PASS` opcional con valor vacío, y
-  `.env.example` no contiene credenciales reales. El escaneo obligatorio de secretos dentro de CI
-  todavía no está implementado, por lo que la verificación no se considera completa.
+- **Estado actual**: **Parcial**. El control está definido e implementado. La configuración y
+  Gitleaks fueron ejecutados localmente; el nuevo job `secrets` todavía no fue ejecutado
+  remotamente y no es un required check mediante protección de rama. Por ello SEC-004 no se
+  considera completamente satisfecho.
 
 ### SEC-005 — Validaciones de seguridad para imágenes
 
@@ -105,13 +120,17 @@ Un estado describe el repositorio en el commit base de la Semana 11, no una inte
 - **Enunciado verificable**: toda dependencia nueva debe justificarse, verificarse en procedencia y
   versión, y quedar registrada antes de incorporarse al repositorio.
 - **Criterio de aceptación**: no se incorporan dependencias sin revisión documentada; no se ejecutan
-  gestores de paquetes sobre manifiestos inexistentes.
-- **Mecanismo de verificación**: revisión de cambios y de manifiestos; inventario de dependencias en
-  cada fase.
+  gestores de paquetes sobre manifiestos inexistentes; una nueva dependencia exige manifiesto,
+  lockfile cuando corresponda y auditoría efectiva antes de aprobar el cambio.
+- **Mecanismo de verificación**: pruebas `WF-002`, `WF-003` y `WF-004`; Dependency Review para pull
+  requests con umbral `high`; detección bloqueante de manifiestos nuevos; referencias SHA completas
+  para las dependencias de GitHub Actions.
 - **Relación con la especificación original**: auditoría inicial.
-- **Estado actual**: **Pendiente de implementación**. No hay `composer.json` ni `package.json` de
-  aplicación; el runner y el pipeline de esta fase usan PHP y Node nativos sin dependencias
-  externas.
+- **Estado actual**: **Parcial**. El control está definido e implementado en el workflow. No hay
+  `composer.json`, `composer.lock`, `package.json` ni `package-lock.json` de aplicación. Dependency
+  Review no puede ejecutarse localmente, todavía no fue ejecutado remotamente y no es obligatorio
+  mediante protección de rama. La API pública confirmó que el dependency graph está disponible y
+  devolvió solo el paquete raíz; ese inventario vacío no constituye una auditoría SCA satisfactoria.
 
 ### SEC-007 — Revisión obligatoria de archivos sensibles del pipeline
 
@@ -124,14 +143,15 @@ Un estado describe el repositorio en el commit base de la Semana 11, no una inte
 - **Mecanismo de verificación**: revisión humana documentada; protección de ramas y revisores
   obligatorios en una fase posterior.
 - **Relación con la especificación original**: auditoría inicial.
-- **Estado actual**: **Pendiente de implementación**. Es un control de proceso; no se configura en
-  esta fase y no debe presentarse como bloqueo técnico activo.
+- **Estado actual**: **Pendiente de implementación**. Es un control de proceso; no existen
+  `CODEOWNERS`, required checks ni protección de rama configurados en esta fase y no debe
+  presentarse como bloqueo técnico activo.
 
 ## 4. Fuera de alcance de esta especificación
 
 - Implementar autenticación, autorización, imágenes o denuncias.
 - Corregir el defecto de `api/comments.php` o las migraciones.
-- Configurar protección de ramas, SAST, SCA o Gitleaks dentro de CI (fase siguiente).
+- Configurar protección de ramas, `CODEOWNERS` o required checks (fase posterior).
 - Ejecutar despliegues.
 
 ## 5. Advertencia de alcance

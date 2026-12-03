@@ -1,11 +1,12 @@
-# Evidencia — Semana 11, Fase 1 y Fase 1.1: quality gates y pruebas automatizadas
+# Evidencia — Semana 11, Fases 1, 1.1 y 2: quality gates y auditorías de seguridad
 
 ## 1. Metadatos
 
 | Campo | Valor |
 |---|---|
 | Fecha de ejecución | 2026-12-03 |
-| Modelo asistente | `opencode/deepseek-v4.1-flash-free` |
+| Modelo inicial registrado | `opencode/deepseek-v4.1-flash-free` |
+| Modelo de continuación de Fase 2 | `openai/gpt-5.6-sol` |
 | Rama de trabajo | `feature/semana-11-organizacion-ci` |
 | Commit base | `4cad52e1330b6aa4b952c9980b142ed925b57bdf` |
 | Fecha del commit base | 2026-12-03 07:39:18 -0300 |
@@ -14,7 +15,8 @@
 | PHP | 8.2.12 (cli, ZTS, Visual C++ 2019 x64) |
 | Node.js | v24.19.0 |
 | Gitleaks | 8.30.1 |
-| Ejecución remota del workflow | No comprobada en esta fase |
+| Pull request | [PR #1](https://github.com/BewigAlejo/App-Comentarios-Silicon/pull/1) hacia `main` del fork personal |
+| Ejecución remota | Fase 1.1 confirmada por captura del usuario: 2/2 checks, 26 segundos; Fase 2 no ejecutada remotamente |
 
 La rama local coincidió exactamente con la rama publicada en `semana11` y el árbol de trabajo
 estaba limpio antes de las escrituras. No se modificaron `main`, `origin`, los worktrees de backend
@@ -184,10 +186,11 @@ trazabilidad no demuestra cobertura funcional completa.
 Se verificó que `tests/results/`, `opencode.json`, `.env`, las evidencias originales sin rastrear y
 `security-reports/` continúan excluidos por `.gitignore`.
 
-El escaneo de historial completo posterior a los cuatro commits se ejecuta en el gate de cierre y se
-registra en el informe final de la fase. Gitleaks en CI, SAST y SCA siguen pendientes.
+El escaneo de historial completo posterior a los cuatro commits se ejecutó en el gate de cierre de
+Fase 1.1 sin hallazgos. Fase 2 incorpora Gitleaks en CI, SAST y SCA; su ejecución remota sigue
+pendiente.
 
-## 10. Workflow definitivo
+## 10. Workflow de Fase 1.1 (histórico)
 
 ```yaml
 name: CI — calidad y trazabilidad
@@ -305,8 +308,12 @@ Referencias verificadas con `git ls-remote` en los repositorios oficiales:
 | actions/upload-artifact | v4.4.0 | `50769540e7f4bd5e21e526ee35c689e35e0d6874` |
 | actions/download-artifact | v4.1.8 | `fa0a91b85d4f404e444e00e005971372dc801d16` |
 
+Este bloque conserva la configuración publicada en Fase 1.1. El workflow completo vigente de Fase
+2 está en `.github/workflows/ci.yml` y sus nuevos jobs se documentan en la sección 16.
+
 Sin `continue-on-error`, `pull_request_target`, `npm ci`, `npm test`, `composer install`,
-`composer audit`, secretos ni jobs de despliegue. La ejecución remota no se comprobó.
+`composer audit`, secretos ni jobs de despliegue. La ejecución remota de este workflow de Fase 1.1
+fue confirmada posteriormente por la evidencia visual del usuario.
 
 ## 11. Commits de la fase
 
@@ -315,30 +322,142 @@ Sin `continue-on-error`, `pull_request_target`, `npm ci`, `npm test`, `composer 
 | 1 | `a423a87a7ad3c89858404544ce7194a019da5602` | `docs(security): incorporar spec-002 y reglas permanentes de seguridad` |
 | 2 | `05e8620f2fa07ae906463787aa51aaf91963cad9` | `test(ci): agregar runner nativo, pruebas unitarias y gate de trazabilidad` |
 | 3 | `891e72a5fb8c5e4c26d704322476991a5d09a685` | `ci: agregar workflow de calidad y trazabilidad` |
-| 4 | El commit de evidencia | `docs(evidence): registrar linea base de semana 11` |
+| 4 | `a55bdf201077febffa61276ba8170f1b78f97d1a` | `docs(evidence): registrar linea base de semana 11` |
 
-El cuarto commit contiene este documento y `README.md`. Su hash se registra en el informe final de
-cierre, porque un archivo no puede contener el hash del commit que lo incluye.
+Fase 2 continuó desde `a55bdf201077febffa61276ba8170f1b78f97d1a`. Fase 2.1 autoriza su consolidación
+en tres commits separados; sus hashes se registran en el informe final.
+
+Consolidación de Fase 2.1:
+
+| Commit | Hash | Mensaje |
+|---|---|---|
+| 1 | `cec6793e7f158870a346bc2a804b7c45b37fdc89` | `ci(security): agregar SAST, secretos, SCA y auditoria programada` |
+| 2 | `941c595fa36c9878d57d6656a945a81786e6624e` | `test(security): verificar politicas del workflow y trazabilidad` |
+| 3 | Este documento | `docs(security): registrar controles y evidencia de fase 2` |
+
+El hash del tercer commit se registra en el informe final porque incluye este documento.
 
 ## 12. Limitaciones
 
-- La ejecución remota del workflow todavía no se comprobó.
+- La ejecución remota confirmada corresponde a Fase 1.1; los jobs de Fase 2 no se ejecutaron.
 - Las pruebas unitarias usan dobles de repositorio; no demuestran persistencia real en MySQL.
 - El defecto de validación de `api/comments.php` sigue abierto y no se corrigió en esta fase.
 - El rechazo de espacios ASCII no demuestra el rechazo de todos los espacios Unicode.
 - No hay pruebas HTTP de la API ni pruebas de interfaz.
 - Imágenes, denuncias y autenticación siguen sin implementación funcional.
 - La cobertura es estructural: un PASS no implica cobertura funcional completa.
-- Gitleaks en CI, SAST y SCA quedan para la fase siguiente.
+- Semgrep y Docker no están disponibles localmente; no se instalaron herramientas adicionales.
+- Dependency Review solo puede ejecutarse en GitHub sobre un pull request y requiere dependency
+  graph disponible.
+- No hay required checks, protección de rama ni `CODEOWNERS` configurados.
 - Los casos de regresión bloqueantes de `api/comments.php` se incorporarán después de establecer el
   gate obligatorio.
 
 ## 13. Próximos pasos
 
-1. Revisar el gate de cierre y autorizar la publicación de la rama.
+1. Revisar humanamente los tres commits de Fase 2.1 antes de publicar.
 2. Incorporar la prueba de regresión bloqueante del defecto de `api/comments.php`.
 3. Añadir pruebas HTTP de `api/replies.php` y `api/comments.php`.
-4. Verificar la ejecución remota del workflow en el fork personal.
-5. Incorporar SAST, SCA y Gitleaks al pipeline.
+4. Ejecutar remotamente los nuevos jobs y clasificar los hallazgos reales y falsos positivos de
+   Semgrep sin desactivar controles.
+5. Verificar la disponibilidad del dependency graph y ejecutar Dependency Review en el PR.
 6. Definir protección de rama, required checks y revisión humana para archivos sensibles.
 7. Implementar imágenes y denuncias en fases posteriores, con pruebas de seguridad.
+
+## 14. Fase 2 — reanudación e integridad
+
+El usuario informó que la ejecución de Fase 2 fue interrumpida por agotamiento de la cuota del
+modelo anterior. La reanudación se realizó con `openai/gpt-5.6-sol`, inspeccionando primero
+`git status`, `git diff` y el workflow existente. En ese momento solo
+`.github/workflows/ci.yml` tenía cambios: los jobs y disparadores de Fase 2 ya estaban escritos; SDD,
+pruebas de política, README, trazabilidad y esta evidencia seguían pendientes. No se reinició ni se
+sobrescribió la implementación válida.
+
+La interrupción se registra a partir del mensaje del usuario; no se inventa un identificador de
+sesión ni un registro técnico de cuota. No se modificaron memorias de Engram, MySQL, worktrees,
+`main`, `origin` ni configuraciones remotas.
+
+## 15. Fase 2 — evidencia remota previa
+
+La captura aportada por el usuario confirma para el PR #1:
+
+- Primera ejecución de GitHub Actions satisfactoria de Fase 1.1.
+- Dos checks aprobados de dos.
+- Duración visible: 26 segundos.
+- PR abierto con ocho commits y 41 archivos modificados.
+
+La API pública de GitHub verificó posteriormente:
+
+- PR abierto el `2026-12-03T11:44:37Z`.
+- HEAD del PR: `a55bdf201077febffa61276ba8170f1b78f97d1a`.
+- `Calidad (PHP + Node)`: `success`, de `2026-12-03T11:44:45Z` a `11:44:58Z`.
+- `Trazabilidad de especificación`: `success`, de `2026-12-03T11:45:00Z` a `11:45:07Z`.
+
+No se consultó ni registra un identificador de ejecución de GitHub Actions.
+
+## 16. Fase 2 — nuevos gates
+
+| Job | Herramienta | Versión o referencia | Finalidad | Ejecución aplicable |
+|---|---|---|---|---|
+| `quality` | PHP y Node | PHP 8.2, Node 24 | Lint, sintaxis y runner nativo | Todos los eventos |
+| `spec-coverage` | Gate propio PHP | Evidencia fresca con `run_id` | Trazabilidad SDD | Tras `quality` |
+| `sast` | Semgrep Community Edition | `1.188.0`, imagen oficial fijada por digest | PHP, JavaScript, SQLi, XSS y OWASP; bloqueante con `--error` | Todos los eventos |
+| `secrets` | Gitleaks | `8.30.1`, binario oficial con SHA-256 | Historial disponible y árbol candidato; redacción completa | Todos los eventos |
+| `dependencies` | Dependency Review | v5.0.1 fijada por SHA | Cambios de dependencias con umbral `high` | Review solo en PR; políticas estáticas siempre |
+
+El workflow conserva `pull_request` y `push` hacia `main`, agrega `workflow_dispatch` y programa
+`0 6 * * 1` (lunes 06:00 UTC). `schedule` y `workflow_dispatch` requieren que el workflow esté en la
+rama principal para su funcionamiento habitual. La auditoría programada está configurada, no
+ejecutada.
+
+## 17. Fase 2 — versiones y procedencia
+
+| Componente | Procedencia verificada | Referencia inmutable |
+|---|---|---|
+| Semgrep | Imagen oficial `semgrep/semgrep` en Docker Hub | `1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8` |
+| Reglas Semgrep | Registro oficial Semgrep | `p/php`, `p/javascript`, `p/sql-injection`, `p/xss`, `p/owasp-top-ten`; packs mutables documentados |
+| Gitleaks | Release oficial `gitleaks/gitleaks` | v8.30.1; Linux x64 SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` |
+| Dependency Review | Repositorio oficial `actions/dependency-review-action` | v5.0.1, SHA `bbc44d14a204704ccc493733616cd1e93a0321ec` |
+| Dependency graph | API pública de GitHub, endpoint SBOM | Disponible; documento raíz con 1 paquete |
+
+Semgrep desactiva métricas y version check. Gitleaks usa `fetch-depth: 0`, `git`, `dir`, `--redact`
+y código de salida 1 ante hallazgos; no genera ni publica reportes. Dependency Review solo corre en
+`pull_request`, bloquea severidades altas y críticas y no oculta errores de permisos o servicio.
+
+## 18. Fase 2 — verificaciones locales
+
+| Verificación | Resultado real | Código |
+|---|---|---|
+| Lint PHP | 20 archivos, 0 errores | 0 |
+| `node --check js/app.js` | Sintaxis válida | 0 |
+| Validación YAML con PyYAML 6.0.3 | 5 jobs, cron correcto, 11 referencias `uses` con SHA completo | 0 |
+| `php tests/run.php` | 18 PASS, 0 FAIL; `run_id=e8b862d5cd5284727bf5ef0b2a6c3a90` | 0 |
+| `php tests/spec-coverage.php` | PASS estructural | 0 |
+| Semgrep | No disponible localmente; no ejecutado ni instalado | No ejecutado |
+| Dependency Review | Requiere GitHub y un PR; no ejecutado localmente | No ejecutado |
+| Gitleaks sobre contenido candidato | 397491 bytes, sin hallazgos y con redacción completa | 0 |
+| `git diff --check` | Sin errores; advertencias LF/CRLF del entorno | 0 |
+
+La ejecución evaluada fue generada en `2026-12-03T12:14:13+00:00`. Cobertura actual: automatizado
+2, parcial 11, evidencia manual complementaria 1, pendiente de prueba 3, pendiente de
+implementación 28 y no aplicable 0. Las cinco pruebas `WF-001` a `WF-005` comprueban la definición
+de controles; no se presentan como ejecución de Semgrep, Gitleaks remoto o Dependency Review.
+
+Dos invocaciones iniciales del validador YAML terminaron con código 1 por el paso incorrecto de
+comillas entre PowerShell y `python -c`; no llegaron a evaluar el archivo. La validación final pasó
+el script por entrada estándar, analizó el YAML real y terminó con código 0. El workflow no se
+modificó para ocultar esos errores de invocación.
+
+## 19. Fase 2 — estado SDD
+
+| Requisito | Definido | Implementado | Local | Remoto Fase 2 | Required check | Estado |
+|---|---|---|---|---|---|---|
+| SEC-004 | Sí | Sí: configuración y job `secrets` | CFG y Gitleaks local | No | No | Parcial |
+| SEC-006 | Sí | Sí: Dependency Review, manifiestos y SHA pins | Solo prueba estática | No | No | Parcial |
+| SEC-007 | Sí | No como control obligatorio | No aplica | No | No | Pendiente |
+
+La ausencia actual de manifiestos de aplicación no constituye una auditoría SCA. La API pública
+confirmó el dependency graph disponible y devolvió un SBOM con un único paquete raíz, sin
+dependencias de aplicación. Las dependencias de desarrollo locales no se incorporan al repositorio.
+Las dependencias del workflow se fijan por SHA y se revisan mediante el control estático;
+Dependency Review auditará cambios de dependencias en pull requests.
