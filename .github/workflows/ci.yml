@@ -1,5 +1,7 @@
-name: CI — calidad y trazabilidad
+name: CI — calidad, trazabilidad y seguridad
 
+# schedule y workflow_dispatch se ejecutan desde la rama por defecto (main).
+# En una rama de feature, los controles se validan con pull_request o push.
 on:
   pull_request:
     branches:
@@ -7,6 +9,9 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -101,3 +106,128 @@ jobs:
 
       - name: Verificar mapa de trazabilidad
         run: php tests/spec-coverage.php
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        # actions/checkout v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Ejecutar Semgrep
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            -e SEMGREP_SEND_METRICS=off \
+            semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8 \
+            semgrep scan \
+              --config p/php \
+              --config p/javascript \
+              --config p/sql-injection \
+              --config p/xss \
+              --config p/owasp-top-ten \
+              --error \
+              --metrics=off \
+              --disable-version-check \
+              --exclude tests/results \
+              --exclude uploads \
+              .
+
+  secrets:
+    name: Escaneo de secretos (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        # actions/checkout v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Descargar y verificar Gitleaks 8.30.1
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          set -euo pipefail
+          GITLEAKS_DIR="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$GITLEAKS_DIR"
+          curl -fsSL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            -o "$GITLEAKS_DIR/gitleaks.tar.gz"
+          echo "${GITLEAKS_SHA256}  $GITLEAKS_DIR/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$GITLEAKS_DIR/gitleaks.tar.gz" -C "$GITLEAKS_DIR" gitleaks
+          "$GITLEAKS_DIR/gitleaks" version
+          echo "GITLEAKS_BIN=$GITLEAKS_DIR/gitleaks" >> "$GITHUB_ENV"
+
+      - name: Escanear historial de Git
+        run: |
+          set -euo pipefail
+          "$GITLEAKS_BIN" git . --no-banner --no-color --redact --exit-code 1 --verbose
+
+      - name: Escanear contenido candidato
+        run: |
+          set -euo pipefail
+          "$GITLEAKS_BIN" dir . --no-banner --no-color --redact --exit-code 1 --verbose
+
+  dependencies:
+    name: Dependencias y SCA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout
+        # actions/checkout v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Detectar manifiestos de aplicación
+        run: |
+          set -euo pipefail
+          manifests=""
+          for f in composer.json composer.lock package.json package-lock.json yarn.lock pnpm-lock.yaml; do
+            if [ -f "$f" ]; then
+              manifests="$manifests $f"
+            fi
+          done
+          if [ -n "$manifests" ]; then
+            echo "::error::Se detectaron manifiestos de aplicación:$manifests. Se exige revisión, lockfile cuando corresponda y auditoría efectiva antes de aprobar el cambio."
+            exit 1
+          fi
+          echo "Sin manifiestos de aplicación; no hay auditoría SCA de aplicación que ejecutar."
+
+      - name: Verificar acciones fijadas por SHA
+        run: |
+          set -euo pipefail
+          bad=$(grep -RInE '^[[:space:]]*uses:[[:space:]]*[^#[:space:]]+@' .github/workflows \
+            | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+          if [ -n "$bad" ]; then
+            echo "$bad"
+            echo "::error::Se encontraron acciones sin SHA completo."
+            exit 1
+          fi
+          echo "Todas las acciones están fijadas por SHA completo."
+
+      - name: Dependency Review
+        if: github.event_name == 'pull_request'
+        # actions/dependency-review-action v5.0.1
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+        with:
+          # Bloquea altas y críticas por su severidad e impacto potencial.
+          fail-on-severity: high
