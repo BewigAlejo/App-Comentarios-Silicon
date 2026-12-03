@@ -28,6 +28,9 @@ gitleaks-report.*
 *.gitleaks.json
 *.sarif
 
+# Resultados generados por el runner de pruebas
+/tests/results/
+
 # Sistema operativo / editor
 .DS_Store
 Thumbs.db
