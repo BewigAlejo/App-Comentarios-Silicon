@@ -1,6 +1,6 @@
 ---
 name: validacion-datos
-description: "Revisa la implementación del modelo de datos de la App de Comentarios contra requirements.md y design.md. Usar al crear, modificar o auditar código de backend o persistencia de comentarios, respuestas y denuncias; no usar para cambios solo visuales ni resúmenes."
+description: "Revisa la implementación del modelo de datos de la App de Comentarios contra requirements.md y desing.md. Usar al crear, modificar o auditar código de backend o persistencia de comentarios, respuestas y denuncias; no usar para cambios solo visuales ni resúmenes."
 ---
 
 # Validación de datos — App de Comentarios
@@ -12,7 +12,7 @@ description: "Revisa la implementación del modelo de datos de la App de Comenta
 
 ## Procedimiento
 
-1. Localizar y leer la versión vigente de `requirements.md`, `design.md` y `AGENTS.md`. Buscar primero en `specs/001-publicar-comentarios/` y, si allí no están, localizar sus rutas reales. No inventar rutas ni campos.
+1. Localizar y leer la versión vigente de `requirements.md`, `desing.md` y `AGENTS.md`. Buscar primero en `spec-001-publicar-comentarios/` y, si allí no están, localizar sus rutas reales. No inventar rutas ni campos.
 2. Identificar la funcionalidad afectada y sus criterios de aceptación concretos. Tratar las reglas de negocio y decisiones del diseño como fuentes de verdad, en vez de duplicarlas en este Skill.
 3. Inspeccionar el código relevante de backend y persistencia. Distinguir claramente lo comprobado en código de lo que solo está documentado en la especificación.
 4. Si hace falta inspeccionar MySQL, utilizar `mysql-readonly` exclusivamente para consultas de lectura. Confirmar la base y la cuenta activa; no ejecutar operaciones de escritura o de cambio de esquema.

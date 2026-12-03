@@ -1,6 +1,33 @@
+# Configuración privada
 .env
 .env.*
 !.env.example
-uploads/
-*.log
 opencode.json
+
+# Dependencias y archivos generados
+node_modules/
+vendor/
+*.log
+
+# Archivos subidos por usuarios
+uploads/
+
+# Dumps y backups
+*.dump
+*.bak
+*.backup
+/backups/
+
+# Evidencias originales: se publican copias saneadas en docs/evidencias/
+/evidencia-semana-7.md
+/evidencia-semana-10.md
+
+# Reportes sensibles de herramientas de seguridad
+/security-reports/
+gitleaks-report.*
+*.gitleaks.json
+*.sarif
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db

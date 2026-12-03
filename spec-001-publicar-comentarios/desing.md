@@ -1,7 +1,7 @@
-# design.md — App de Comentarios
+# desing.md — App de Comentarios
 
 <!-- Alumno: Bewig Alejo -->
-<!-- requirements.md de referencia: specs/001-publicar-comentarios/requirements.md -->
+<!-- requirements.md de referencia: spec-001-publicar-comentarios/requirements.md -->
 
 <!-- corregido por: devolución general — en requirements.md se unificó el mínimo de longitud de los comentarios en 3 caracteres, dejando consistentes RN-001 y sus criterios de aceptación. -->
 

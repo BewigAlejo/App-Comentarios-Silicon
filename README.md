@@ -1,110 +1,250 @@
-# 💬 App de Comentarios
+# App de Comentarios
 
-Proyecto base para el **sprint de Vibe Coding** de la Semana 1.
-Trayecto: **Arquitectos de Orquestación e Ingeniería IA**.
+Aplicación web académica del trayecto **Arquitectos de Orquestación e Ingeniería en IA**.
+El proyecto se desarrolla con **Spec-Driven Development (SDD)**, asistencia de OpenCode,
+memoria persistente con Engram y un flujo de revisión humana sobre los cambios sensibles.
 
-> ⚠️ **Este proyecto está incompleto a propósito** — te falta agregar la feature que el docente te pida. Vas a hacerlo vos (con ayuda de OpenCode) durante la actividad. **No mires la solucion de nadie.**
+El repositorio conserva la arquitectura funcional construida durante las semanas anteriores y
+ordena la documentación, las evidencias y la configuración para las semanas 11 y 12.
 
----
+## Estado real de la aplicación
 
-## 🚀 Cómo empezar
-
-### 1. Descargar el proyecto
-
-Desde una terminal, **cloná el repositorio** (o descargalo en ZIP y descomprimilo):
-
-```bash
-git clone <URL_DEL_REPO> app-comentarios
-cd app-comentarios
-```
-
-> 🔗 El link del repo lo vas a recibir por mail / cartelera / tema. Si estás en el aula,
-> la carpeta también va a estar en `silicon/app-comentarios/`.
-
-### 2. Abrir con OpenCode
-
-En la misma carpeta del proyecto, ejecutá:
-
-```bash
-opencode
-```
-
-Esto abre OpenCode con el proyecto cargado. Confirmá que el árbol de archivos aparezca
-a la izquierda (`api/`, `css/`, `js/`, `sql/`).
-
-### 3. Preparar la base de datos (solo la primera vez)
-
-La app necesitá una base MySQL. Abrí XAMPP (o tu servidor), iniciá **Apache y MySQL**, y desde
-`http://localhost/phpmyadmin/` ejecutá el script:
-
-```sql
--- abrí este archivo y ejecutalo en phpMyAdmin
-sql/schema.sql
-```
-
-> Usa usuario `root` sin contraseña por defecto. Si tu configuración es distinta,
-> actualizá los valores en `config.php`.
-
-### 4. Probar que la app funcione
-
-Abrí `http://localhost/app-comentarios/index.html` en tu navegador.
-Deberías ver el formulario y la lista de comentarios con 3 ejemplos precargados.
-
----
-
-## ⚙️ Stack del proyecto
-
-| Capa | Tecnología |
+| Funcionalidad | Estado |
 |---|---|
-| Frontend | HTML5 + CSS nativo + JavaScript vanilla (`fetch`) |
-| Backend | PHP 8 (`api/comments.php` — API REST) |
-| Base de datos | MySQL 8 (`sql/schema.sql`) |
-| Estructura | `api/` + `css/` + `js/` + `sql/` |
+| Listar comentarios | Implementado |
+| Publicar comentarios | Implementado, con una validación de longitud pendiente de corrección |
+| Eliminar comentarios | Implementado, sin autenticación |
+| Responder comentarios | Implementado, con un único nivel de profundidad |
+| Listar respuestas junto al comentario | Implementado |
+| Adjuntar imágenes | Especificado; solo existe andamiaje estructural |
+| Denunciar comentarios | Especificado; solo existe andamiaje estructural |
+| Tests automatizados | No implementados |
+| Pipeline de CI | No implementado |
 
-⚠️ **No usa frameworks, no usa bundlers, no usa librerías externas.** CSS y JS vanilla a propósito.
+> Las funcionalidades especificadas pero no implementadas no deben presentarse como terminadas.
+> El detalle de las brechas conocidas está en [Limitaciones y próximos pasos](#limitaciones-y-proximos-pasos).
 
----
+## Stack tecnológico
 
-## 📁 Estructura de carpetas
+| Capa | Tecnología real |
+|---|---|
+| Frontend | HTML5, CSS nativo y JavaScript vanilla con `fetch` |
+| Backend | PHP 8.2 (API en `api/`) |
+| Base de datos | MySQL/MariaDB sobre XAMPP, `utf8mb4` |
+| Persistencia | PDO con consultas preparadas |
+| Especificaciones | Markdown y SDD |
+| Asistencia | OpenCode, Skills y MCP MySQL de solo lectura |
+| Memoria | Engram, protocolo MEM-01 |
 
+No se utilizan frameworks, bundlers, Composer ni bibliotecas externas de frontend.
+
+## Arquitectura
+
+La aplicación sigue una arquitectura cliente-servidor simple:
+
+```text
+Navegador
+  └── index.html + js/app.js + css/style.css
+        └── api/comments.php  ──┐
+        └── api/replies.php   ──┤
+                                ├── src/bootstrap.php
+                                ├── src/modules/*Service.php
+                                ├── src/modules/persistence/*Repository.php
+                                └── PDO ── MySQL/MariaDB
 ```
-app-comentarios/
-├── index.html          → página principal (formulario + lista)
-├── config.php          → credenciales de la base de datos
-├── api/
-│   └── comments.php    → API REST de comentarios (GET/POST/DELETE)
-├── css/
-│   └── style.css       → estilos nativos, variables CSS
-├── js/
-│   └── app.js          → lógica de frontend (fetch + render)
-└── sql/
-    └── schema.sql      → crear BD, tabla e insertar datos de ejemplo
+
+- `api/`: puntos de entrada HTTP.
+- `src/modules/`: servicios de aplicación, consultas y repositorios.
+- `src/modules/images/` y `src/modules/reports/`: límites estructurales para imágenes y
+  denuncias; todavía no contienen la implementación completa.
+- `sql/`: esquema y migraciones.
+- `spec-001-publicar-comentarios/`: requisitos y decisiones de diseño.
+- `docs/`: trazabilidad y evidencias saneadas para publicación.
+
+### Estructura de directorios
+
+```text
+.
+├── api/                                  # Endpoints HTTP
+├── css/                                  # Estilos
+├── docs/
+│   ├── evidencias/
+│   │   ├── semana-06/
+│   │   ├── semana-07/
+│   │   └── semana-10/
+│   └── trazabilidad-del-curso.md
+├── js/                                   # Lógica de frontend
+├── spec-001-publicar-comentarios/        # Especificaciones SDD
+├── sql/                                  # Esquema y migraciones
+├── src/                                  # Servicios, consultas y persistencia
+├── uploads/                              # Archivos cargados (ignorado)
+├── .env.example                          # Plantilla de variables de entorno
+├── .gitignore
+├── AGENTS.md                             # Protocolo de memoria MEM-01
+├── config.php                            # Carga de configuración desde el entorno
+└── README.md
 ```
 
+## Instalación y ejecución local
+
+### Requisitos
+
+- PHP 8.2 con extensión PDO MySQL.
+- MySQL o MariaDB (XAMPP es el entorno utilizado en el curso).
+- Un navegador web.
+
+### 1. Preparar la base de datos
+
+Iniciar Apache y MySQL desde XAMPP y ejecutar, en este orden:
+
+1. `sql/schema.sql` — crea la base y la tabla de comentarios con datos de ejemplo.
+2. `sql/migration_replies.sql` — crea la tabla de respuestas.
+3. `sql/migration_features.sql` — incorpora las columnas y tablas restantes del diseño.
+
+> Las migraciones deben revisarse antes de ejecutarlas. No se incluyen credenciales ni datos
+> reales. Los scripts de ejemplo no crean usuarios de base de datos.
+
+### 2. Configurar variables de entorno
+
+La aplicación **no carga automáticamente archivos `.env`**. `config.php` lee las variables del
+entorno del proceso PHP y falla con un error controlado si falta alguna variable obligatoria.
+
+Variables utilizadas:
+
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `DB_HOST` | Sí | Host de MySQL/MariaDB |
+| `DB_NAME` | Sí | Nombre de la base |
+| `DB_USER` | Sí | Usuario de aplicación con privilegios mínimos |
+| `DB_PASS` | No | Contraseña del usuario de aplicación |
+
+`MYSQL_MCP_PASS` es independiente: pertenece a la configuración local del MCP de solo lectura y
+no se utiliza para la conexión de la aplicación.
+
+#### PowerShell y servidor embebido de PHP
+
+```powershell
+$env:DB_HOST = '127.0.0.1'
+$env:DB_NAME = 'app_comentarios'
+$env:DB_USER = 'usuario_aplicacion'
+$env:DB_PASS = 'contraseña_local'
+php -S localhost:8080
+```
+
+Luego abrir `http://localhost:8080/index.html`.
+
+#### Apache/XAMPP
+
+Apache no hereda automáticamente las variables de la terminal. Configurar las variables en el
+entorno del servicio o en el `VirtualHost` mediante `SetEnv`, y verificar que PHP las exponga
+según el SAPI utilizado. No se incluye un cargador de `.env` ni una dependencia adicional.
+
+### 3. Verificar la configuración sin conectar a la base
+
+```powershell
+$env:DB_HOST = '127.0.0.1'
+$env:DB_NAME = 'app_comentarios'
+$env:DB_USER = 'usuario_aplicacion'
+$env:DB_PASS = 'contraseña_local'
+php -r "require 'config.php'; echo 'configuracion_cargada';"
+```
+
+La comprobación anterior solo valida la carga de configuración; no ejecuta consultas ni modifica
+la base de datos.
+
+## Metodología SDD
+
+Las reglas de negocio y los criterios de aceptación están en
+[`spec-001-publicar-comentarios/requirements.md`](spec-001-publicar-comentarios/requirements.md).
+Las decisiones técnicas y sus alternativas están en
+[`spec-001-publicar-comentarios/desing.md`](spec-001-publicar-comentarios/desing.md).
+
+La especificación es la fuente de verdad. Si una memoria o una decisión previa entra en
+conflicto con la especificación vigente, prevalece la especificación y el conflicto debe
+informarse.
+
+## Skills, MCP, Git Worktrees y Engram
+
+- **Skills:** la Skill [`validacion-datos`](.opencode/skills/validacion-datos/SKILL.md) audita el
+  modelo de datos contra los requisitos y el diseño. No se modificó su comportamiento.
+- **MCP MySQL:** la configuración local `opencode.json` no se versiona. El servidor MCP se usa
+  con operaciones de escritura deshabilitadas y una cuenta restringida a lectura.
+- **Git Worktrees:** el trabajo multiagente se organizó con los worktrees `backend-worker`
+  (`feature/seguridad-validacion`) y `frontend-worker` (`feature/respuestas-ui`). No se copian
+  dentro de este repositorio.
+- **Engram:** el protocolo [`AGENTS.md`](AGENTS.md) define MEM-01. Las memorias registran
+  decisiones, defectos y descubrimientos; nunca secretos, credenciales ni datos personales.
+
+## Calidad y seguridad
+
+Controles existentes:
+
+- Consultas preparadas con PDO en los repositorios.
+- Validación de respuestas en el servidor con medición de caracteres UTF-8.
+- Configuración de conexión mediante variables de entorno, sin credenciales embebidas.
+- Configuración MCP de solo lectura fuera del control de versiones.
+- Escaneo local de secretos con Gitleaks sobre el historial y el árbol de trabajo.
+- Evidencias publicadas como copias saneadas; los originales permanecen sin rastrear.
+- `.gitignore` excluye configuración privada, dependencias, archivos subidos, logs, backups y
+  reportes de seguridad.
+
+Controles no implementados o pendientes:
+
+- Pipeline de CI, required checks y approval gates.
+- Autenticación y autorización de la API.
+- Pruebas automatizadas.
+- Corrección de la validación de longitud en `api/comments.php`.
+- Escaneo de secretos automatizado en CI.
+
+## Trazabilidad del curso
+
+El inventario completo está en [`docs/trazabilidad-del-curso.md`](docs/trazabilidad-del-curso.md).
+
+| Semana | Actividad | Estado real | Evidencia |
+|---|---|---|---|
+| 1 | Proyecto base | Completada | Commit base `aa9d205` |
+| 2–5 | Actividades intermedias | Sin evidencia en este repositorio | No disponible |
+| 6 | Revalidación F-RES-001 / CA-1 | Completada | [Semana 6](docs/evidencias/semana-06/) |
+| 7 | MCP MySQL y controles de seguridad | Completada | [Semana 7](docs/evidencias/semana-07/) |
+| 8 | Skill de validación de datos | Artefacto disponible; ejecución no documentada | [Skill](.opencode/skills/validacion-datos/SKILL.md) |
+| 9 | Preparación multiagente | Evidencia estructural (commit, ramas y worktrees) | Commit `a6f6eb5` |
+| 10 | Memoria y Human in the Loop | Completada | [Semana 10](docs/evidencias/semana-10/) |
+| 11 | Organización, documentación y seguridad previa | En curso | Este README y `docs/` |
+| 12 | Defensa | Pendiente | No disponible |
+
+## Documentos relacionados
+
+- [Requisitos](spec-001-publicar-comentarios/requirements.md)
+- [Diseño](spec-001-publicar-comentarios/desing.md)
+- [Trazabilidad del curso](docs/trazabilidad-del-curso.md)
+- [Evidencia Semana 6](docs/evidencias/semana-06/)
+- [Evidencia Semana 7](docs/evidencias/semana-07/)
+- [Evidencia Semana 10](docs/evidencias/semana-10/)
+- [Protocolo de memoria MEM-01](AGENTS.md)
+- [Skill de validación de datos](.opencode/skills/validacion-datos/SKILL.md)
+
+## Limitaciones y próximos pasos
+
+Limitaciones funcionales conocidas:
+
+- `api/comments.php` no aplica el rango de 3 a 500 caracteres exigido por RN-001/RN-002 y mide
+  la longitud de forma incorrecta para texto UTF-8. Es un defecto abierto.
+- Imágenes y denuncias solo tienen andamiaje estructural.
+- La API no tiene autenticación ni autorización; el endpoint de eliminación y la configuración
+  CORS deben revisarse antes de un uso real.
+- No hay tests automatizados ni pipeline de CI.
+- No hay evidencia completa de ejecución de las semanas 2–5, 8 y 9.
+- El archivo de diseño se llama `desing.md` por compatibilidad histórica; no se renombra en esta
+  fase.
+
+Próximos pasos:
+
+1. Corregir la validación de comentarios con pruebas trazables.
+2. Implementar imágenes y denuncias según la especificación.
+3. Incorporar tests automatizados y un pipeline de calidad y seguridad.
+4. Configurar protección de ramas, required checks y approval gates en el fork personal.
+5. Completar la evidencia de la Semana 11 y preparar la defensa de la Semana 12.
+
 ---
 
-## ✏️ La actividad (resumen)
-
-Durante el sprint vas a pedirle a OpenCode que agregue una feature **sin contexto
-y sin especificación** (por ejemplo: *"agregá la posibilidad de responder a un comentario"*).
-El objetivo es que **falle** para detectar los síntomas del vibe coding.
-
-Anotá en la guía de la actividad (`actividad/index.html`) qué problemas detectás:
-si inventa archivos, viola el estilo, genera código que rompe lo ya hecho, no valida
-inputs, no escribe tests, etc. Después lo debatimos en grupo.
-
----
-
-## ❓ FAQ
-
-**¿No pude instalar OpenCode?** Podés hacer el sprint con ChatGPT o Gemini pegando el
-contenido del proyecto en el chat (ver FAQ en el material de lectura).
-
-**¿Necesito algo más?** Node.js y Git ya configurados (ver checklist del material de lectura).
-
-**¿Rompo algo?** No pasa nada: **es justamente para eso**. Guardá una copia del repo antes
-de empezar si querés, o hacé `git reset --hard` para volver al estado original.
-
----
-
-*Trayecto: Arquitectos de Orquestación e Ingeniería IA · Mgter. Ing. Agustín Encina · 2026*
+Trayecto: Arquitectos de Orquestación e Ingeniería en IA.
