@@ -9,13 +9,13 @@
   "requirements": {
     "RN-001": {
       "status": "partial",
-      "tests": ["RES-003", "RES-004", "RES-005", "RES-006", "RES-007", "RES-008"],
-      "justification": "ReplyService valida el rango 3-500 por caracteres; api/comments.php mantiene strlen y un máximo de 1000, por lo que el requisito no se cumple para comentarios."
+      "tests": ["RES-003", "RES-004", "RES-005", "RES-006", "RES-007", "RES-008", "REG-001", "REG-002"],
+      "justification": "ReplyService valida el rango 3-500 por caracteres; api/comments.php mantiene strlen y un máximo de 1000, por lo que el requisito no se cumple para comentarios. REG-001 y REG-002 detectan el mínimo y el máximo reales del endpoint."
     },
     "RN-002": {
       "status": "partial",
-      "tests": ["RES-001", "RES-002"],
-      "justification": "ReplyService rechaza vacío y espacios ASCII; api/comments.php acepta contenido que queda vacío después de trim()."
+      "tests": ["RES-001", "RES-002", "REG-003"],
+      "justification": "ReplyService rechaza vacío y espacios ASCII; api/comments.php acepta contenido que queda vacío después de trim(). REG-003 detecta ese comportamiento real en el validador del endpoint."
     },
     "RN-003": {
       "status": "pending_test",
@@ -163,8 +163,8 @@
     },
     "D-01": {
       "status": "partial",
-      "tests": ["RES-001", "RES-003", "RES-006", "RES-009", "RES-010"],
-      "justification": "La validación de servidor existe en ReplyService; api/comments.php sigue sin cumplir D-01."
+      "tests": ["RES-001", "RES-003", "RES-006", "RES-009", "RES-010", "REG-001", "REG-002", "REG-003", "REG-004"],
+      "justification": "La validación de servidor existe en ReplyService; api/comments.php usa validate_comment_input, pero su lógica sigue sin cumplir D-01 y las regresiones lo detectan."
     },
     "D-02": {
       "status": "partial",
@@ -193,8 +193,8 @@
     },
     "SEC-001": {
       "status": "partial",
-      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010", "WF-005"],
-      "justification": "Las respuestas están cubiertas y el job SAST está definido e implementado; api/comments.php mantiene el defecto de validación de contenido. Semgrep no se ejecutó localmente ni remotamente en esta fase y no demuestra ausencia de vulnerabilidades de autorización."
+      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010", "WF-005", "REG-001", "REG-002", "REG-003", "REG-004"],
+      "justification": "Las respuestas están cubiertas y el job SAST está definido e implementado; api/comments.php mantiene el defecto de validación de contenido, detectado por REG-001 a REG-003. Semgrep no se ejecutó localmente ni remotamente en esta fase y no demuestra ausencia de vulnerabilidades de autorización."
     },
     "SEC-002": {
       "status": "pending_implementation",

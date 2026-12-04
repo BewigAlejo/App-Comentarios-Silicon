@@ -46,22 +46,17 @@ function getComments($pdo) {
 
 function createComment($pdo) {
     $input = json_decode(file_get_contents('php://input'), true);
-    
-    if (empty($input['author']) || empty($input['content'])) {
+    $validation = validate_comment_input($input);
+
+    if (!$validation['ok']) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Nombre y contenido son requeridos']);
+        echo json_encode(['success' => false, 'error' => $validation['error']]);
         return;
     }
-    
-    $author = trim($input['author']);
-    $content = trim($input['content']);
-    
-    if (strlen($author) > 100 || strlen($content) > 1000) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Datos exceden el límite permitido']);
-        return;
-    }
-    
+
+    $author = $validation['author'];
+    $content = $validation['content'];
+
     $stmt = $pdo->prepare("INSERT INTO comments (author, content, created_at) VALUES (?, ?, NOW())");
     $stmt->execute([$author, $content]);
     

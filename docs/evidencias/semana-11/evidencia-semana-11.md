@@ -532,3 +532,69 @@ Las pruebas son análisis estático del YAML; no equivalen a una ejecución remota 
 
 La ejecución evaluada se generó en `2026-12-04T02:40:50+00:00`. El usuario informó una ejecución
 manual previa de 18 PASS y 0 FAIL; la diferencia de 21 corresponde a las tres pruebas WF nuevas.
+
+## 21. Fase 3 — prueba de regresión del defecto de comentarios
+
+### 21.1 Commit de consolidación
+
+| Campo | Valor |
+|---|---|
+| Commit | `429fc2439db2bd736ae0b277dd7091eec5e9dde9` |
+| Mensaje | `ci(deploy): incorporar despliegues simulados y approval gate` |
+| Archivos | `.github/workflows/ci.yml`, `tests/unit/WorkflowSecurityTest.php`, esta evidencia |
+
+### 21.2 Defecto y alcance de la regresión
+
+El defecto documentado en `api/comments.php` se mantiene abierto y asociado a RN-001, RN-002,
+D-01 y SEC-001:
+
+- La longitud se mide con `strlen()` (bytes) y no por caracteres.
+- No existe mínimo de tres caracteres.
+- El máximo aplicado es 1000 en lugar de 500.
+- El contenido compuesto solo por espacios se acepta porque el control `empty()` ocurre antes de
+  `trim()`.
+
+Para poder probar el comportamiento sin base de datos se extrajo la validación existente a
+`src/modules/comments/CommentInputValidator.php` con la función `validate_comment_input()`. La
+función conserva exactamente las condiciones, los mensajes y el recorte originales. `api/comments.php`
+la invoca mediante `$validation = validate_comment_input($input);` y `src/bootstrap.php` la carga.
+`REG-004` verifica estáticamente que el endpoint reutiliza esa misma función y no duplica la lógica.
+
+No se modificó el comportamiento inicial: la prueba se limita a ejecutar el validador real que usa
+el endpoint. No se usó MySQL, `app_comentarios`, credenciales reales ni el usuario `root`.
+
+### 21.3 Pruebas agregadas
+
+| ID | Requisito | Entrada | Esperado según spec | Obtenido real | Estado |
+|---|---|---|---|---|---|
+| `REG-001` | RN-001, D-01 | `content="ab"` | Rechazo por mínimo de 3 | Aceptado | FAIL |
+| `REG-002` | RN-001, D-01 | 501 caracteres ASCII | Rechazo por máximo de 500 | Aceptado | FAIL |
+| `REG-003` | RN-002, D-01 | `content="   "` | Rechazo por contenido vacío tras recorte | Aceptado con contenido vacío | FAIL |
+| `REG-004` | D-01, SEC-001 | `api/comments.php` | Usa `validate_comment_input` | Usa la función compartida | PASS |
+
+Los tres fallos son consecuencia real del defecto documentado; no hay expectativas incorrectas ni
+instrucciones incondicionales. Las 21 pruebas previas continúan en PASS.
+
+### 21.4 Resultados de la línea base con regresión
+
+| Verificación | Resultado real | Código |
+|---|---|---|
+| Lint PHP | 22 archivos, 0 errores | 0 |
+| `node --check js/app.js` | Sintaxis válida | 0 |
+| Validación YAML con PyYAML 6.0.3 | 7 jobs, estructura válida | 0 |
+| `php tests/run.php` | 25 casos: 22 PASS, 3 FAIL; `run_id=bb4498b7ad8686d7e1c84767286ceca1` | 1 (esperado) |
+| `php tests/spec-coverage.php` | FAIL: REG-001, REG-002 y REG-003 no están en PASS | 1 (esperado) |
+| `gitleaks dir .` | 412647 bytes, sin hallazgos, redacción completa | 0 |
+| `gitleaks git .` (historial hasta el commit de consolidación) | 14 commits, sin hallazgos, redacción completa | 0 |
+
+El gate de calidad queda intencionalmente en rojo. No se corrigió la implementación en esta fase.
+
+### 21.5 Limitaciones
+
+- La prueba de regresión valida la función compartida que usa el endpoint; no realiza una petición
+  HTTP real ni persiste datos.
+- El escaneo de historial registrado corresponde a los 14 commits previos al commit de regresión;
+  el historial final se verifica después del commit y se informa en el entregable.
+- Roles, ruleset y environments fueron informados por el usuario; el agente no revalidó la
+  configuración remota.
+- El revisor independiente sigue pendiente de confirmación.

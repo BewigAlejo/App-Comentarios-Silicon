@@ -10,6 +10,7 @@ if (!defined('TEST_ROOT')) {
 require_once TEST_ROOT . '/src/modules/persistence/CommentRepository.php';
 require_once TEST_ROOT . '/src/modules/persistence/ReplyRepository.php';
 require_once TEST_ROOT . '/src/modules/replies/ReplyService.php';
+require_once TEST_ROOT . '/src/modules/comments/CommentInputValidator.php';
 
 final class TestAssertionError extends RuntimeException
 {
