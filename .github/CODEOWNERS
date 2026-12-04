@@ -1,0 +1,10 @@
+# CODEOWNERS — Semana 11
+# Revisión independiente de componentes sensibles
+
+/.github/ @Fabriu02
+/sql/ @Fabriu02
+/config.php @Fabriu02
+/AGENTS.md @Fabriu02
+/spec-002-seguridad/ @Fabriu02
+/tests/ @Fabriu02
+/src/modules/persistence/ @Fabriu02
