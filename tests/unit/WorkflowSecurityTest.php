@@ -18,6 +18,17 @@ function assert_workflow_not_contains(string $needle, string $source, string $me
     assert_true(strpos($source, $needle) === false, $message);
 }
 
+function workflow_job_block(string $jobName, string $source): string
+{
+    $pattern = '/^  ' . preg_quote($jobName, '/') . ":\n(.*?)(?=^  [A-Za-z0-9_.-]+:\n|\z)/ms";
+    assert_true(
+        (bool) preg_match($pattern, $source, $matches),
+        'Debe existir el job ' . $jobName
+    );
+
+    return $matches[1];
+}
+
 test_case(
     'WF-001',
     'SEC-004',
@@ -127,5 +138,96 @@ test_case(
         assert_workflow_contains('--error', $source, 'Los hallazgos deben bloquear el job');
         assert_workflow_contains('--metrics=off', $source, 'Las métricas deben desactivarse');
         assert_workflow_contains('--disable-version-check', $source, 'Debe desactivarse el version check');
+    }
+);
+
+test_case(
+    'WF-006',
+    'SEC-001, SEC-006',
+    'Despliegue simulado a staging tras los cinco gates',
+    'job deploy-staging',
+    'Depende de quality, spec-coverage, sast, secrets y dependencies; solo push a main; environment staging',
+    function (): void {
+        $block = workflow_job_block('deploy-staging', workflow_source());
+        foreach (['quality', 'spec-coverage', 'sast', 'secrets', 'dependencies'] as $job) {
+            assert_workflow_contains(
+                '      - ' . $job,
+                $block,
+                'staging debe depender del gate ' . $job
+            );
+        }
+        assert_workflow_contains(
+            "if: \${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+            $block,
+            'staging solo debe ejecutarse en push a main'
+        );
+        assert_workflow_contains('environment:', $block, 'staging debe declarar un environment');
+        assert_workflow_contains('name: staging', $block, 'El environment debe ser staging');
+        assert_workflow_contains(
+            'run: echo "Despliegue simulado a staging completado"',
+            $block,
+            'El despliegue debe ser una simulación con echo'
+        );
+        assert_workflow_not_contains('${{ secrets.', $block, 'No debe usar secretos');
+        assert_workflow_not_contains('pull_request', $block, 'staging no debe ejecutarse en pull_request');
+        assert_workflow_not_contains('schedule', $block, 'staging no debe ejecutarse en auditorías programadas');
+    }
+);
+
+test_case(
+    'WF-007',
+    'SEC-001, SEC-006',
+    'Despliegue simulado a production tras staging',
+    'job deploy-production',
+    'Depende de deploy-staging; solo push a main; environment production; simulación con echo',
+    function (): void {
+        $block = workflow_job_block('deploy-production', workflow_source());
+        assert_workflow_contains('needs: deploy-staging', $block, 'production debe depender de staging');
+        assert_workflow_contains(
+            "if: \${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+            $block,
+            'production solo debe ejecutarse en push a main'
+        );
+        assert_workflow_contains('environment:', $block, 'production debe declarar un environment');
+        assert_workflow_contains('name: production', $block, 'El environment debe ser production');
+        assert_workflow_contains(
+            'run: echo "Despliegue simulado a production aprobado y completado"',
+            $block,
+            'El despliegue debe ser una simulación con echo'
+        );
+        assert_workflow_not_contains('${{ secrets.', $block, 'No debe usar secretos');
+        assert_workflow_not_contains('pull_request', $block, 'production no debe ejecutarse en pull_request');
+        assert_workflow_not_contains('schedule', $block, 'production no debe ejecutarse en auditorías programadas');
+    }
+);
+
+test_case(
+    'WF-008',
+    'SEC-004, SEC-006',
+    'Dependencias disponibles en push y despliegues aislados de otros eventos',
+    'jobs dependencies, deploy-staging y deploy-production',
+    'dependencies sin condición de job; Dependency Review solo en pull_request; despliegues solo en push a main',
+    function (): void {
+        $source = workflow_source();
+        $dependencies = workflow_job_block('dependencies', $source);
+        assert_true(
+            preg_match('/^    if:/m', $dependencies) === 0,
+            'El job dependencies no debe tener una condición que lo excluya de push'
+        );
+        assert_workflow_contains(
+            "        if: github.event_name == 'pull_request'",
+            $dependencies,
+            'Dependency Review debe limitarse al paso de pull_request'
+        );
+
+        foreach (['deploy-staging', 'deploy-production'] as $job) {
+            $block = workflow_job_block($job, $source);
+            assert_workflow_contains(
+                "if: \${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+                $block,
+                $job . ' debe exigir push a main'
+            );
+            assert_workflow_not_contains('workflow_dispatch', $block, $job . ' no debe ejecutarse manualmente');
+        }
     }
 );

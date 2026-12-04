@@ -231,3 +231,35 @@ jobs:
         with:
           # Bloquea altas y críticas por su severidad e impacto potencial.
           fail-on-severity: high
+
+  # Los despliegues son simulados y solo se ejecutan en push a main. Quedan
+  # omitidos en pull_request, schedule y workflow_dispatch. No usan secretos,
+  # infraestructura ni datos reales.
+  deploy-staging:
+    name: Despliegue simulado a staging
+    needs:
+      - quality
+      - spec-coverage
+      - sast
+      - secrets
+      - dependencies
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: staging
+    steps:
+      - name: Simular despliegue
+        run: echo "Despliegue simulado a staging completado"
+
+  deploy-production:
+    name: Despliegue simulado a production
+    needs: deploy-staging
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production
+    steps:
+      - name: Simular despliegue aprobado
+        run: echo "Despliegue simulado a production aprobado y completado"

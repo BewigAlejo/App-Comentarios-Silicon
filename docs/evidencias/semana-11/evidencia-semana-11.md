@@ -1,4 +1,4 @@
-# Evidencia â€” Semana 11, Fases 1, 1.1 y 2: quality gates y auditorÃ­as de seguridad
+# Evidencia â€” Semana 11, Fases 1, 1.1, 2 y 3: quality gates, auditorÃ­as y despliegues
 
 ## 1. Metadatos
 
@@ -461,3 +461,74 @@ confirmÃ³ el dependency graph disponible y devolviÃ³ un SBOM con un Ãºnico paque
 dependencias de aplicaciÃ³n. Las dependencias de desarrollo locales no se incorporan al repositorio.
 Las dependencias del workflow se fijan por SHA y se revisan mediante el control estÃ¡tico;
 Dependency Review auditarÃ¡ cambios de dependencias en pull requests.
+
+## 20. Fase 3 — consolidación de despliegues simulados
+
+### 20.1 Estado de partida
+
+| Campo | Valor |
+|---|---|
+| HEAD local y remoto `semana11` al iniciar | `35172948730c2324a9c198a80f036a41d5e5375a` |
+| Rama | `feature/semana-11-organizacion-ci` |
+| Cambio local previo | `.github/workflows/ci.yml` modificado manualmente con los jobs de despliegue |
+| `main` y `origin` | Sin modificar |
+| MySQL, Engram, worktrees y configuraciones remotas | Sin modificar |
+
+Los jobs de despliegue preparados manualmente existían, pero `deploy-staging` estaba mal indentado
+al mismo nivel que `jobs:` y no era un job válido. Se corrigió la indentación, se eliminó el espacio
+final sobrante y se conservaron las condiciones previstas.
+
+### 20.2 Configuración incorporada
+
+| Job | Depende de | Evento | Environment | Acción |
+|---|---|---|---|---|
+| `deploy-staging` | `quality`, `spec-coverage`, `sast`, `secrets`, `dependencies` | Solo `push` a `main` | `staging` | `echo` de simulación |
+| `deploy-production` | `deploy-staging` | Solo `push` a `main` | `production` | `echo` de simulación |
+
+- Ambos despliegues quedan omitidos en `pull_request`, `schedule` y `workflow_dispatch`.
+- No usan secretos, infraestructura, credenciales ni datos reales.
+- El job `dependencies` no tiene condición de job, por lo que se ejecuta también en `push`; solo el
+  paso `Dependency Review` conserva `if: github.event_name == 'pull_request'`.
+- Los cinco gates siguen siendo bloqueantes y no se desactivó ningún control.
+
+### 20.3 Confirmaciones remotas informadas por el usuario
+
+Estos datos fueron informados por el usuario y no fueron revalidados por el agente contra la API de
+GitHub en esta fase:
+
+- Primera ejecución remota: cinco checks aprobados de cinco (`quality`, `spec-coverage`, `sast`,
+  `secrets`, `dependencies`).
+- Ruleset `Proteccion-main-Semana-11` creado y activo.
+- PR #1 muestra `Review required`.
+- Environments `staging` y `production` creados.
+- Dependency graph y Dependabot alerts activados.
+- Revisor independiente todavía pendiente de confirmar.
+- No hay evidencia de `CODEOWNERS` configurado; no se declara como existente.
+
+### 20.4 Pruebas de política del workflow
+
+Se agregaron tres pruebas estáticas, sin debilitar las cinco existentes:
+
+| ID | Verifica |
+|---|---|
+| `WF-006` | `deploy-staging` depende de los cinco gates, usa `staging`, solo corre en push a `main` y simula con `echo` |
+| `WF-007` | `deploy-production` depende de `deploy-staging`, usa `production`, solo corre en push a `main` y simula con `echo` |
+| `WF-008` | `dependencies` no tiene condición de job, Dependency Review queda limitado a PR y los despliegues no corren en otros eventos |
+
+Las pruebas son análisis estático del YAML; no equivalen a una ejecución remota de los despliegues.
+
+### 20.5 Línea base local posterior a la consolidación
+
+| Verificación | Resultado | Código |
+|---|---|---|
+| Lint PHP | 20 archivos, 0 errores | 0 |
+| `node --check js/app.js` | Sintaxis válida | 0 |
+| Validación YAML con PyYAML 6.0.3 | 7 jobs; `needs`, environments y condiciones correctos | 0 |
+| `php tests/run.php` | 21 PASS, 0 FAIL; `run_id=ce003b744fe754eda62ee92aa00873d1` | 0 |
+| `php tests/spec-coverage.php` | PASS estructural; automatizado 2, parcial 11, pendiente de prueba 3, pendiente de implementación 28 | 0 |
+| `gitleaks dir .` | 404691 bytes, sin hallazgos, redacción completa | 0 |
+| `gitleaks git .` | 13 commits, sin hallazgos, redacción completa | 0 |
+| `git diff --check` | Sin errores | 0 |
+
+La ejecución evaluada se generó en `2026-12-04T02:40:50+00:00`. El usuario informó una ejecución
+manual previa de 18 PASS y 0 FAIL; la diferencia de 21 corresponde a las tres pruebas WF nuevas.
