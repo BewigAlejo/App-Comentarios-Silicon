@@ -1,4 +1,4 @@
-# Evidencia ‚Äî Semana 11, Fases 1, 1.1, 2 y 3: quality gates, auditor√≠as y despliegues
+# Evidencia ‚Äî Semana 11, Fases 1, 1.1 y 2: quality gates y auditor√≠as de seguridad
 
 ## 1. Metadatos
 
@@ -462,7 +462,7 @@ dependencias de aplicaci√≥n. Las dependencias de desarrollo locales no se incorp
 Las dependencias del workflow se fijan por SHA y se revisan mediante el control est√°tico;
 Dependency Review auditar√° cambios de dependencias en pull requests.
 
-## 20. Fase 3 ó consolidaciÛn de despliegues simulados
+## 20. Fase 3 ‚Äî consolidaci√≥n de despliegues simulados
 
 ### 20.1 Estado de partida
 
@@ -474,68 +474,68 @@ Dependency Review auditar√° cambios de dependencias en pull requests.
 | `main` y `origin` | Sin modificar |
 | MySQL, Engram, worktrees y configuraciones remotas | Sin modificar |
 
-Los jobs de despliegue preparados manualmente existÌan, pero `deploy-staging` estaba mal indentado
-al mismo nivel que `jobs:` y no era un job v·lido. Se corrigiÛ la indentaciÛn, se eliminÛ el espacio
+Los jobs de despliegue preparados manualmente exist√≠an, pero `deploy-staging` estaba mal indentado
+al mismo nivel que `jobs:` y no era un job v√°lido. Se corrigi√≥ la indentaci√≥n, se elimin√≥ el espacio
 final sobrante y se conservaron las condiciones previstas.
 
-### 20.2 ConfiguraciÛn incorporada
+### 20.2 Configuraci√≥n incorporada
 
-| Job | Depende de | Evento | Environment | AcciÛn |
+| Job | Depende de | Evento | Environment | Acci√≥n |
 |---|---|---|---|---|
-| `deploy-staging` | `quality`, `spec-coverage`, `sast`, `secrets`, `dependencies` | Solo `push` a `main` | `staging` | `echo` de simulaciÛn |
-| `deploy-production` | `deploy-staging` | Solo `push` a `main` | `production` | `echo` de simulaciÛn |
+| `deploy-staging` | `quality`, `spec-coverage`, `sast`, `secrets`, `dependencies` | Solo `push` a `main` | `staging` | `echo` de simulaci√≥n |
+| `deploy-production` | `deploy-staging` | Solo `push` a `main` | `production` | `echo` de simulaci√≥n |
 
 - Ambos despliegues quedan omitidos en `pull_request`, `schedule` y `workflow_dispatch`.
 - No usan secretos, infraestructura, credenciales ni datos reales.
-- El job `dependencies` no tiene condiciÛn de job, por lo que se ejecuta tambiÈn en `push`; solo el
+- El job `dependencies` no tiene condici√≥n de job, por lo que se ejecuta tambi√©n en `push`; solo el
   paso `Dependency Review` conserva `if: github.event_name == 'pull_request'`.
-- Los cinco gates siguen siendo bloqueantes y no se desactivÛ ning˙n control.
+- Los cinco gates siguen siendo bloqueantes y no se desactiv√≥ ning√∫n control.
 
 ### 20.3 Confirmaciones remotas informadas por el usuario
 
 Estos datos fueron informados por el usuario y no fueron revalidados por el agente contra la API de
 GitHub en esta fase:
 
-- Primera ejecuciÛn remota: cinco checks aprobados de cinco (`quality`, `spec-coverage`, `sast`,
+- Primera ejecuci√≥n remota: cinco checks aprobados de cinco (`quality`, `spec-coverage`, `sast`,
   `secrets`, `dependencies`).
 - Ruleset `Proteccion-main-Semana-11` creado y activo.
 - PR #1 muestra `Review required`.
 - Environments `staging` y `production` creados.
 - Dependency graph y Dependabot alerts activados.
-- Revisor independiente todavÌa pendiente de confirmar.
+- Revisor independiente todav√≠a pendiente de confirmar.
 - No hay evidencia de `CODEOWNERS` configurado; no se declara como existente.
 
-### 20.4 Pruebas de polÌtica del workflow
+### 20.4 Pruebas de pol√≠tica del workflow
 
-Se agregaron tres pruebas est·ticas, sin debilitar las cinco existentes:
+Se agregaron tres pruebas est√°ticas, sin debilitar las cinco existentes:
 
 | ID | Verifica |
 |---|---|
 | `WF-006` | `deploy-staging` depende de los cinco gates, usa `staging`, solo corre en push a `main` y simula con `echo` |
 | `WF-007` | `deploy-production` depende de `deploy-staging`, usa `production`, solo corre en push a `main` y simula con `echo` |
-| `WF-008` | `dependencies` no tiene condiciÛn de job, Dependency Review queda limitado a PR y los despliegues no corren en otros eventos |
+| `WF-008` | `dependencies` no tiene condici√≥n de job, Dependency Review queda limitado a PR y los despliegues no corren en otros eventos |
 
-Las pruebas son an·lisis est·tico del YAML; no equivalen a una ejecuciÛn remota de los despliegues.
+Las pruebas son an√°lisis est√°tico del YAML; no equivalen a una ejecuci√≥n remota de los despliegues.
 
-### 20.5 LÌnea base local posterior a la consolidaciÛn
+### 20.5 L√≠nea base local posterior a la consolidaci√≥n
 
-| VerificaciÛn | Resultado | CÛdigo |
+| Verificaci√≥n | Resultado | C√≥digo |
 |---|---|---|
 | Lint PHP | 20 archivos, 0 errores | 0 |
-| `node --check js/app.js` | Sintaxis v·lida | 0 |
-| ValidaciÛn YAML con PyYAML 6.0.3 | 7 jobs; `needs`, environments y condiciones correctos | 0 |
+| `node --check js/app.js` | Sintaxis v√°lida | 0 |
+| Validaci√≥n YAML con PyYAML 6.0.3 | 7 jobs; `needs`, environments y condiciones correctos | 0 |
 | `php tests/run.php` | 21 PASS, 0 FAIL; `run_id=ce003b744fe754eda62ee92aa00873d1` | 0 |
-| `php tests/spec-coverage.php` | PASS estructural; automatizado 2, parcial 11, pendiente de prueba 3, pendiente de implementaciÛn 28 | 0 |
-| `gitleaks dir .` | 404691 bytes, sin hallazgos, redacciÛn completa | 0 |
-| `gitleaks git .` | 13 commits, sin hallazgos, redacciÛn completa | 0 |
+| `php tests/spec-coverage.php` | PASS estructural; automatizado 2, parcial 11, pendiente de prueba 3, pendiente de implementaci√≥n 28 | 0 |
+| `gitleaks dir .` | 404691 bytes, sin hallazgos, redacci√≥n completa | 0 |
+| `gitleaks git .` | 13 commits, sin hallazgos, redacci√≥n completa | 0 |
 | `git diff --check` | Sin errores | 0 |
 
-La ejecuciÛn evaluada se generÛ en `2026-12-04T02:40:50+00:00`. El usuario informÛ una ejecuciÛn
+La ejecuci√≥n evaluada se gener√≥ en `2026-12-04T02:40:50+00:00`. El usuario inform√≥ una ejecuci√≥n
 manual previa de 18 PASS y 0 FAIL; la diferencia de 21 corresponde a las tres pruebas WF nuevas.
 
-## 21. Fase 3 ó prueba de regresiÛn del defecto de comentarios
+## 21. Fase 3 ‚Äî prueba de regresi√≥n del defecto de comentarios
 
-### 21.1 Commit de consolidaciÛn
+### 21.1 Commit de consolidaci√≥n
 
 | Campo | Valor |
 |---|---|
@@ -543,58 +543,152 @@ manual previa de 18 PASS y 0 FAIL; la diferencia de 21 corresponde a las tres pr
 | Mensaje | `ci(deploy): incorporar despliegues simulados y approval gate` |
 | Archivos | `.github/workflows/ci.yml`, `tests/unit/WorkflowSecurityTest.php`, esta evidencia |
 
-### 21.2 Defecto y alcance de la regresiÛn
+### 21.2 Defecto y alcance de la regresi√≥n
 
 El defecto documentado en `api/comments.php` se mantiene abierto y asociado a RN-001, RN-002,
 D-01 y SEC-001:
 
 - La longitud se mide con `strlen()` (bytes) y no por caracteres.
-- No existe mÌnimo de tres caracteres.
-- El m·ximo aplicado es 1000 en lugar de 500.
+- No existe m√≠nimo de tres caracteres.
+- El m√°ximo aplicado es 1000 en lugar de 500.
 - El contenido compuesto solo por espacios se acepta porque el control `empty()` ocurre antes de
   `trim()`.
 
-Para poder probar el comportamiento sin base de datos se extrajo la validaciÛn existente a
-`src/modules/comments/CommentInputValidator.php` con la funciÛn `validate_comment_input()`. La
-funciÛn conserva exactamente las condiciones, los mensajes y el recorte originales. `api/comments.php`
+Para poder probar el comportamiento sin base de datos se extrajo la validaci√≥n existente a
+`src/modules/comments/CommentInputValidator.php` con la funci√≥n `validate_comment_input()`. La
+funci√≥n conserva exactamente las condiciones, los mensajes y el recorte originales. `api/comments.php`
 la invoca mediante `$validation = validate_comment_input($input);` y `src/bootstrap.php` la carga.
-`REG-004` verifica est·ticamente que el endpoint reutiliza esa misma funciÛn y no duplica la lÛgica.
+`REG-004` verifica est√°ticamente que el endpoint reutiliza esa misma funci√≥n y no duplica la l√≥gica.
 
-No se modificÛ el comportamiento inicial: la prueba se limita a ejecutar el validador real que usa
-el endpoint. No se usÛ MySQL, `app_comentarios`, credenciales reales ni el usuario `root`.
+No se modific√≥ el comportamiento inicial: la prueba se limita a ejecutar el validador real que usa
+el endpoint. No se us√≥ MySQL, `app_comentarios`, credenciales reales ni el usuario `root`.
 
 ### 21.3 Pruebas agregadas
 
-| ID | Requisito | Entrada | Esperado seg˙n spec | Obtenido real | Estado |
+| ID | Requisito | Entrada | Esperado seg√∫n spec | Obtenido real | Estado |
 |---|---|---|---|---|---|
-| `REG-001` | RN-001, D-01 | `content="ab"` | Rechazo por mÌnimo de 3 | Aceptado | FAIL |
-| `REG-002` | RN-001, D-01 | 501 caracteres ASCII | Rechazo por m·ximo de 500 | Aceptado | FAIL |
-| `REG-003` | RN-002, D-01 | `content="   "` | Rechazo por contenido vacÌo tras recorte | Aceptado con contenido vacÌo | FAIL |
-| `REG-004` | D-01, SEC-001 | `api/comments.php` | Usa `validate_comment_input` | Usa la funciÛn compartida | PASS |
+| `REG-001` | RN-001, D-01 | `content="ab"` | Rechazo por m√≠nimo de 3 | Aceptado | FAIL |
+| `REG-002` | RN-001, D-01 | 501 caracteres ASCII | Rechazo por m√°ximo de 500 | Aceptado | FAIL |
+| `REG-003` | RN-002, D-01 | `content="   "` | Rechazo por contenido vac√≠o tras recorte | Aceptado con contenido vac√≠o | FAIL |
+| `REG-004` | D-01, SEC-001 | `api/comments.php` | Usa `validate_comment_input` | Usa la funci√≥n compartida | PASS |
 
 Los tres fallos son consecuencia real del defecto documentado; no hay expectativas incorrectas ni
-instrucciones incondicionales. Las 21 pruebas previas contin˙an en PASS.
+instrucciones incondicionales. Las 21 pruebas previas contin√∫an en PASS.
 
-### 21.4 Resultados de la lÌnea base con regresiÛn
+### 21.4 Resultados de la l√≠nea base con regresi√≥n
 
-| VerificaciÛn | Resultado real | CÛdigo |
+| Verificaci√≥n | Resultado real | C√≥digo |
 |---|---|---|
 | Lint PHP | 22 archivos, 0 errores | 0 |
-| `node --check js/app.js` | Sintaxis v·lida | 0 |
-| ValidaciÛn YAML con PyYAML 6.0.3 | 7 jobs, estructura v·lida | 0 |
+| `node --check js/app.js` | Sintaxis v√°lida | 0 |
+| Validaci√≥n YAML con PyYAML 6.0.3 | 7 jobs, estructura v√°lida | 0 |
 | `php tests/run.php` | 25 casos: 22 PASS, 3 FAIL; `run_id=bb4498b7ad8686d7e1c84767286ceca1` | 1 (esperado) |
-| `php tests/spec-coverage.php` | FAIL: REG-001, REG-002 y REG-003 no est·n en PASS | 1 (esperado) |
-| `gitleaks dir .` | 412647 bytes, sin hallazgos, redacciÛn completa | 0 |
-| `gitleaks git .` (historial hasta el commit de consolidaciÛn) | 14 commits, sin hallazgos, redacciÛn completa | 0 |
+| `php tests/spec-coverage.php` | FAIL: REG-001, REG-002 y REG-003 no est√°n en PASS | 1 (esperado) |
+| `gitleaks dir .` | 412647 bytes, sin hallazgos, redacci√≥n completa | 0 |
+| `gitleaks git .` (historial hasta el commit de consolidaci√≥n) | 14 commits, sin hallazgos, redacci√≥n completa | 0 |
 
-El gate de calidad queda intencionalmente en rojo. No se corrigiÛ la implementaciÛn en esta fase.
+El gate de calidad queda intencionalmente en rojo. No se corrigi√≥ la implementaci√≥n en esta fase.
 
 ### 21.5 Limitaciones
 
-- La prueba de regresiÛn valida la funciÛn compartida que usa el endpoint; no realiza una peticiÛn
+- La prueba de regresi√≥n valida la funci√≥n compartida que usa el endpoint; no realiza una petici√≥n
   HTTP real ni persiste datos.
-- El escaneo de historial registrado corresponde a los 14 commits previos al commit de regresiÛn;
-  el historial final se verifica despuÈs del commit y se informa en el entregable.
-- Roles, ruleset y environments fueron informados por el usuario; el agente no revalidÛ la
-  configuraciÛn remota.
-- El revisor independiente sigue pendiente de confirmaciÛn.
+- El escaneo de historial registrado corresponde a los 14 commits previos al commit de regresi√≥n;
+  el historial final se verifica despu√©s del commit y se informa en el entregable.
+- Roles, ruleset y environments fueron informados por el usuario; el agente no revalid√≥ la
+  configuraci√≥n remota.
+- El revisor independiente sigue pendiente de confirmaci√≥n.
+
+## 22. Fase 4 ‚Äî correcci√≥n y recuperaci√≥n de quality gates
+
+### 22.1 Estado inicial verificado
+
+| Campo | Valor |
+|---|---|
+| Rama | `feature/semana-11-organizacion-ci` |
+| HEAD local y remoto `semana11` al iniciar | `4462083a6c45b072fd0242a0c3eadfbd1538900a` |
+| Commit de regresi√≥n publicado | `test(regression): detectar incumplimiento de RN-001 y RN-002` |
+| √Årbol de trabajo | Limpio |
+| Resultado previo | 25 casos: 22 PASS, 3 FAIL; regresi√≥n bloqueando el gate |
+
+El usuario inform√≥ que public√≥ el commit de regresi√≥n para demostrar el bloqueo del PR #1. El
+agente verific√≥ que el remoto `semana11` apunta al mismo commit `4462083`; no se revalidaron en
+GitHub los detalles de la ejecuci√≥n del PR.
+
+### 22.2 Defectos identificados
+
+- `api/comments.php` med√≠a la longitud con `strlen()`, en bytes, no en caracteres Unicode.
+- No aplicaba el m√≠nimo de 3 caracteres.
+- Aplicaba un m√°ximo de 1000 en lugar de 500.
+- Aceptaba contenido compuesto solo por espacios ASCII porque `empty()` se evaluaba antes de `trim()`.
+- `ReplyService` rechazaba espacios ASCII, pero no espacios Unicode como NBSP.
+
+### 22.3 Cambios implementados
+
+- `CommentInputValidator` ahora:
+  - exige `author` y `content` como cadenas;
+  - rechaza entradas no v√°lidas, incompletas o con tipos incorrectos;
+  - rechaza UTF-8 inv√°lido antes de medir;
+  - recorta espacios ASCII y Unicode, incluidos separadores `\p{Z}` y NBSP;
+  - exige contenido no vac√≠o;
+  - mide con `mb_strlen(..., 'UTF-8')` y fallback con `preg_match_all('/./us', ...)`;
+  - aplica rango de 3 a 500 caracteres y conserva el m√°ximo de 100 del autor.
+- `ReplyService` incorpora rechazo expl√≠cito de contenido compuesto solo por espacios Unicode.
+- `api/comments.php` conserva su contrato: responde 400 con `success=false` y un mensaje de error,
+  y solo ejecuta el `INSERT` despu√©s de la validaci√≥n.
+- Se conservaron `REG-001` a `REG-004` sin modificar sus expectativas.
+- Se agregaron `VAL-001` a `VAL-011` para fronteras ASCII, multibyte, espacios Unicode, NBSP,
+  UTF-8 inv√°lido, entradas incompletas y validaci√≥n del autor.
+- Se agregaron `RES-011` y `RES-012` para espacios NBSP y Unicode mixtos en respuestas.
+
+### 22.4 Requisitos corregidos y estado real
+
+| Requisito | Estado en el mapa | Alcance verificado |
+|---|---|---|
+| RN-001 | Automatizado | Rango 3‚Äì500 por caracteres en comentarios y respuestas |
+| RN-002 | Automatizado | Rechazo de vac√≠o, espacios ASCII y Unicode, NBSP y UTF-8 inv√°lido |
+| D-01 | Parcial | Validaci√≥n de servidor antes del `INSERT`; sin prueba HTTP ni SQL real |
+| SEC-001 | Parcial | Defecto de validaci√≥n corregido; SAST no ejecutado en esta fase y sin prueba extremo a extremo |
+| SEC-002 | Incumplido | `DELETE` sigue sin autorizaci√≥n; no se modific√≥ |
+| SEC-003 | Incumplido | `Access-Control-Allow-Origin: *` se mantiene; no se modific√≥ |
+| SEC-004 | Parcial | Sin cambios; ejecuci√≥n remota y required check no revalidados |
+| SEC-006 | Parcial | Sin cambios; Dependency Review no ejecutado en esta fase |
+
+No se declaran resueltos SEC-002, SEC-003, SEC-004, SEC-005, SEC-006 ni SEC-007.
+
+### 22.5 Comparaci√≥n de pruebas
+
+| Momento | Total | PASS | FAIL | Salida |
+|---|---|---|---|---|
+| L√≠nea base previa a Fase 3 | 18 | 18 | 0 | 0 |
+| Consolidaci√≥n de despliegues | 21 | 21 | 0 | 0 |
+| Con regresi√≥n de Fase 3 | 25 | 22 | 3 | 1 (esperado) |
+| Fase 4 corregida | 38 | 38 | 0 | 0 |
+
+### 22.6 Verificaci√≥n final local
+
+| Verificaci√≥n | Resultado real | C√≥digo |
+|---|---|---|
+| Lint PHP | 23 archivos, 0 errores | 0 |
+| `node --check js/app.js` | Sintaxis v√°lida | 0 |
+| Validaci√≥n YAML con PyYAML 6.0.3 | 7 jobs, estructura v√°lida | 0 |
+| `php tests/run.php` | 38 PASS, 0 FAIL; `run_id=cc4766f40d3cab3732e3fa5291d9ed34` | 0 |
+| `php tests/spec-coverage.php` | PASS estructural; automatizado 4, parcial 9, pendiente de prueba 3, pendiente de implementaci√≥n 28 | 0 |
+| `git diff --check` | Sin errores | 0 |
+| `gitleaks dir .` | 434065 bytes, sin hallazgos, redacci√≥n completa | 0 |
+| `gitleaks git .` (historial previo al commit de correcci√≥n) | 15 commits, sin hallazgos, redacci√≥n completa | 0 |
+
+La ejecuci√≥n evaluada se gener√≥ en `2026-12-04T02:58:52+00:00`. Los 38 casos incluyen las pruebas
+previas, `REG-001` a `REG-004`, `VAL-001` a `VAL-011` y `RES-011`/`RES-012`; ninguna expectativa
+anterior fue modificada.
+
+### 22.7 Limitaciones pendientes
+
+- No se ejecutaron peticiones HTTP ni consultas SQL reales; la persistencia efectiva no est√°
+  demostrada por estas pruebas.
+- SEC-001 sigue parcial por la ausencia de prueba extremo a extremo y por no haber ejecutado
+  Semgrep en esta fase.
+- SEC-002 y SEC-003 siguen sin corregir y no forman parte de esta fase.
+- El escaneo de historial posterior al commit de correcci√≥n se informa en el entregable; la
+  evidencia registra el escaneo del √°rbol candidato y del historial previo.
+- Las configuraciones remotas informadas por el usuario no fueron revalidadas por el agente.

@@ -5,17 +5,17 @@
     "spec-002-seguridad/requirements.md"
   ],
   "generated": "2026-12-03",
-  "note": "Línea base de la Semana 11. Un requisito marcado como automated o partial solo se considera verificado si sus pruebas existen y aparecen como PASS en tests/results/latest.json. Las brechas pendientes están declaradas y no equivalen a cobertura funcional completa.",
+  "note": "Mapa actualizado tras la corrección de validación de la Fase 4. Un requisito marcado como automated o partial solo se considera verificado si sus pruebas existen y aparecen como PASS en tests/results/latest.json. Las brechas pendientes están declaradas y no equivalen a cobertura funcional completa.",
   "requirements": {
     "RN-001": {
-      "status": "partial",
-      "tests": ["RES-003", "RES-004", "RES-005", "RES-006", "RES-007", "RES-008", "REG-001", "REG-002"],
-      "justification": "ReplyService valida el rango 3-500 por caracteres; api/comments.php mantiene strlen y un máximo de 1000, por lo que el requisito no se cumple para comentarios. REG-001 y REG-002 detectan el mínimo y el máximo reales del endpoint."
+      "status": "automated",
+      "tests": ["RES-003", "RES-004", "RES-005", "RES-006", "RES-007", "RES-008", "REG-001", "REG-002", "VAL-001", "VAL-002", "VAL-003", "VAL-004", "VAL-005", "VAL-011"],
+      "justification": "ReplyService y CommentInputValidator aplican el rango 3-500 por caracteres Unicode. Las pruebas cubren fronteras ASCII y multibyte, y REG-004 verifica que el endpoint usa el validador compartido."
     },
     "RN-002": {
-      "status": "partial",
-      "tests": ["RES-001", "RES-002", "REG-003"],
-      "justification": "ReplyService rechaza vacío y espacios ASCII; api/comments.php acepta contenido que queda vacío después de trim(). REG-003 detecta ese comportamiento real en el validador del endpoint."
+      "status": "automated",
+      "tests": ["RES-001", "RES-002", "RES-011", "RES-012", "REG-003", "VAL-006", "VAL-007", "VAL-008", "VAL-009", "VAL-011"],
+      "justification": "Ambos validadores rechazan contenido vacío, solo espacios ASCII y solo espacios Unicode, incluido NBSP. VAL-008 y VAL-009 cubren UTF-8 inválido y entradas incompletas."
     },
     "RN-003": {
       "status": "pending_test",
@@ -85,7 +85,7 @@
     },
     "F-RES-001-CA-3": {
       "status": "automated",
-      "tests": ["RES-001", "RES-002"]
+      "tests": ["RES-001", "RES-002", "RES-011", "RES-012"]
     },
     "F-RES-001-CA-4": {
       "status": "automated",
@@ -163,8 +163,8 @@
     },
     "D-01": {
       "status": "partial",
-      "tests": ["RES-001", "RES-003", "RES-006", "RES-009", "RES-010", "REG-001", "REG-002", "REG-003", "REG-004"],
-      "justification": "La validación de servidor existe en ReplyService; api/comments.php usa validate_comment_input, pero su lógica sigue sin cumplir D-01 y las regresiones lo detectan."
+      "tests": ["RES-001", "RES-003", "RES-006", "RES-009", "RES-010", "RES-011", "RES-012", "REG-001", "REG-002", "REG-003", "REG-004", "VAL-001", "VAL-002", "VAL-003", "VAL-004", "VAL-005", "VAL-006", "VAL-007", "VAL-008", "VAL-009", "VAL-010", "VAL-011"],
+      "justification": "La validación de servidor fue corregida y el endpoint invoca validate_comment_input antes del INSERT. No se ejecutaron peticiones HTTP ni SQL reales, por lo que la persistencia efectiva sigue sin demostrarse."
     },
     "D-02": {
       "status": "partial",
@@ -193,8 +193,8 @@
     },
     "SEC-001": {
       "status": "partial",
-      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010", "WF-005", "REG-001", "REG-002", "REG-003", "REG-004"],
-      "justification": "Las respuestas están cubiertas y el job SAST está definido e implementado; api/comments.php mantiene el defecto de validación de contenido, detectado por REG-001 a REG-003. Semgrep no se ejecutó localmente ni remotamente en esta fase y no demuestra ausencia de vulnerabilidades de autorización."
+      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010", "RES-011", "RES-012", "WF-005", "REG-001", "REG-002", "REG-003", "REG-004", "VAL-001", "VAL-002", "VAL-003", "VAL-004", "VAL-005", "VAL-006", "VAL-007", "VAL-008", "VAL-009", "VAL-011"],
+      "justification": "La validación de contenido fue corregida en comentarios y respuestas, con rechazo de espacios Unicode y UTF-8 inválido. Sigue parcial: Semgrep no se ejecutó en esta fase y no hay prueba HTTP ni de persistencia que demuestre el rechazo extremo a extremo."
     },
     "SEC-002": {
       "status": "pending_implementation",

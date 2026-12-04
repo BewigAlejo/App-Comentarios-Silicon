@@ -28,7 +28,7 @@ class ReplyService
             throw new InvalidArgumentException('El autor de la respuesta es requerido');
         }
 
-        if (!is_string($content) || trim($content) === '') {
+        if (!is_string($content) || $this->isBlank($content)) {
             throw new InvalidArgumentException('La respuesta no puede estar vacía');
         }
 
@@ -46,6 +46,13 @@ class ReplyService
         }
 
         return $this->replyRepository->create($commentId, $author, $content);
+    }
+
+    private function isBlank(string $content): bool
+    {
+        $trimmed = preg_replace('/\A[\s\p{Z}\x{FEFF}]+|[\s\p{Z}\x{FEFF}]+\z/u', '', $content);
+
+        return $trimmed === null || $trimmed === '';
     }
 
     private function contentLength(string $content): int

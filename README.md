@@ -12,14 +12,14 @@ ordena la documentación, las evidencias y la configuración para las semanas 11
 | Funcionalidad | Estado |
 |---|---|
 | Listar comentarios | Implementado |
-| Publicar comentarios | Implementado, con una validación de longitud pendiente de corrección |
+| Publicar comentarios | Implementado; validación de contenido corregida y cubierta por pruebas del validador |
 | Eliminar comentarios | Implementado, sin autenticación |
 | Responder comentarios | Implementado, con un único nivel de profundidad |
 | Listar respuestas junto al comentario | Implementado |
 | Adjuntar imágenes | Especificado; solo existe andamiaje estructural |
 | Denunciar comentarios | Especificado; solo existe andamiaje estructural |
 | Tests automatizados | Línea base implementada con PHP nativo (`tests/`) |
-| Pipeline de CI | Fase 1.1 confirmada en PR #1 (2/2 checks); gates de Fase 2 configurados localmente y sin ejecución remota |
+| Pipeline de CI | Cinco checks remotos informados como aprobados; despliegues simulados y regresión incorporados |
 
 > Las funcionalidades especificadas pero no implementadas no deben presentarse como terminadas.
 > El detalle de las brechas conocidas está en [Limitaciones y próximos pasos](#limitaciones-y-proximos-pasos).
@@ -184,7 +184,8 @@ informarse.
 Controles existentes:
 
 - Consultas preparadas con PDO en los repositorios.
-- Validación de respuestas en el servidor con medición de caracteres UTF-8.
+- Validación de comentarios y respuestas en el servidor con medición de caracteres Unicode UTF-8,
+  rechazo de espacios Unicode y de entradas UTF-8 inválidas.
 - Configuración de conexión mediante variables de entorno, sin credenciales embebidas.
 - Configuración MCP de solo lectura fuera del control de versiones.
 - Escaneo local de secretos con Gitleaks sobre el historial y el árbol de trabajo.
@@ -201,11 +202,11 @@ Controles existentes:
 
 Controles no implementados o pendientes:
 
-- Ejecución remota de los jobs de seguridad de Fase 2.
+- Revisión documentada de los hallazgos reales de Semgrep y Dependency Review.
 - required checks, protección de ramas, `CODEOWNERS` y approval gates.
 - Autenticación y autorización de la API.
-- Corrección de la validación de longitud en `api/comments.php`.
-- Pruebas HTTP/UI y de persistencia real; las unitarias usan dobles.
+- Pruebas HTTP/UI del rechazo de contenido inválido y de persistencia real; las unitarias usan
+  dobles y no ejecutan SQL.
 
 ## Pruebas automatizadas y CI
 
@@ -215,7 +216,12 @@ La línea base usa PHP nativo, sin Composer, PHPUnit ni dependencias externas.
   obtenido, elimina resultados previos y escribe `tests/results/latest.json` con `run_id`,
   `generated_at` y el estado de cada prueba.
 - `tests/bootstrap.php`: utilidades de aserción y carga de las clases bajo prueba.
-- `tests/unit/ReplyServiceTest.php`: validación de respuestas con dobles de repositorio.
+- `tests/unit/ReplyServiceTest.php`: validación de respuestas con dobles de repositorio, incluidos
+  espacios Unicode y NBSP.
+- `tests/unit/CommentInputValidatorTest.php`: fronteras de longitud ASCII y multibyte, espacios
+  Unicode, UTF-8 inválido y entradas incompletas del validador de comentarios.
+- `tests/unit/CommentValidationRegressionTest.php`: regresiones `REG-001` a `REG-004` del defecto
+  de `api/comments.php`.
 - `tests/unit/ConfigurationTest.php`: configuración por variables de entorno sintéticas, rechazo
   controlado y ausencia de valores privilegiados.
 - `tests/unit/WorkflowSecurityTest.php`: verifica que los gates de seguridad estén definidos de
@@ -260,10 +266,10 @@ confirmó que el dependency graph está disponible y devolvió un SBOM con un ú
 dependencias de aplicación. Un error posterior de permisos o del servicio no se oculta. Las
 dependencias del workflow se controlan mediante SHA completo y revisión humana.
 
-> La captura aportada por el usuario confirma la primera ejecución remota de Fase 1.1 en el PR #1:
-> dos checks aprobados de dos y 26 segundos. Los jobs de Fase 2 aún no se ejecutaron remotamente.
-> `schedule` y `workflow_dispatch` requieren que el workflow esté disponible en la rama principal
-> para su funcionamiento habitual.
+> El usuario informó cinco checks remotos aprobados de cinco, ruleset activo y environments
+> `staging`/`production` creados. Esa configuración remota no fue revalidada por el agente en esta
+> fase. `schedule` y `workflow_dispatch` requieren que el workflow esté disponible en la rama
+> principal para su funcionamiento habitual.
 
 ## Trazabilidad del curso
 
@@ -278,7 +284,7 @@ El inventario completo está en [`docs/trazabilidad-del-curso.md`](docs/trazabil
 | 8 | Skill de validación de datos | Artefacto disponible; ejecución no documentada | [Skill](.opencode/skills/validacion-datos/SKILL.md) |
 | 9 | Preparación multiagente | Evidencia estructural (commit, ramas y worktrees) | Commit `a6f6eb5` |
 | 10 | Memoria y Human in the Loop | Completada | [Semana 10](docs/evidencias/semana-10/) |
-| 11 | Organización, documentación y auditorías de seguridad | Fase 1.1 publicada; Fase 2 configurada localmente | [Semana 11](docs/evidencias/semana-11/) |
+| 11 | Organización, documentación, auditorías y quality gates | Fases 1–3 publicadas; corrección de validación de Fase 4 local | [Semana 11](docs/evidencias/semana-11/) |
 | 12 | Defensa | Pendiente | No disponible |
 
 ## Documentos relacionados
@@ -296,13 +302,13 @@ El inventario completo está en [`docs/trazabilidad-del-curso.md`](docs/trazabil
 
 Limitaciones funcionales conocidas:
 
-- `api/comments.php` no aplica el rango de 3 a 500 caracteres exigido por RN-001/RN-002 y mide
-  la longitud de forma incorrecta para texto UTF-8. Es un defecto abierto.
+- La validación de contenido de comentarios y respuestas fue corregida (RN-001/RN-002), pero no
+  existe una prueba HTTP ni SQL real que demuestre el rechazo extremo a extremo.
 - Imágenes y denuncias solo tienen andamiaje estructural.
 - La API no tiene autenticación ni autorización; el endpoint de eliminación y la configuración
   CORS deben revisarse antes de un uso real.
-- La línea base de pruebas usa dobles y no demuestra persistencia real. Fase 1.1 sí tiene evidencia
-  remota; Semgrep, Gitleaks en CI y Dependency Review de Fase 2 todavía no.
+- La línea base de pruebas usa dobles y no demuestra persistencia real. Los cinco checks remotos
+  fueron informados por el usuario, pero el agente no revalidó cada ejecución en esta fase.
 - Semgrep y Dependency Review no están disponibles localmente y no se instalaron herramientas
   adicionales. Un SAST exitoso no demuestra ausencia de fallos de autorización.
 - No hay evidencia completa de ejecución de las semanas 2–5, 8 y 9.
@@ -311,10 +317,10 @@ Limitaciones funcionales conocidas:
 
 Próximos pasos:
 
-1. Corregir la validación de comentarios con pruebas trazables.
+1. Agregar pruebas HTTP del rechazo de contenido inválido y una verificación de persistencia real.
 2. Implementar imágenes y denuncias según la especificación.
-3. Ejecutar remotamente los jobs de Fase 2 y revisar los hallazgos reales de Semgrep y Dependency
-   Review sin desactivar controles.
+3. Revisar la evidencia remota disponible y los hallazgos reales de Semgrep y Dependency Review sin
+   desactivar controles.
 4. Configurar protección de ramas, required checks y approval gates en el fork personal.
 5. Incorporar manifiestos, lockfiles y auditoría efectiva antes de aceptar dependencias de
    aplicación futuras.

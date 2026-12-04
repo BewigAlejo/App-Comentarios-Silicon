@@ -17,7 +17,7 @@ pendientes y no se presentan como controles existentes.
 - **Incumplido**: existe una implementación que contradice el requisito.
 - **Pendiente de implementación**: el control todavía no existe o no es exigible en el código actual.
 
-Un estado describe el repositorio en el commit base de la Semana 11, no una intención futura.
+Un estado describe la evidencia verificable disponible y no una intención futura.
 
 ### 2.1 Niveles de verificación de controles
 
@@ -43,15 +43,16 @@ demuestra la ausencia de vulnerabilidades de autorización o de lógica de negoc
 - **Criterio de aceptación**: una solicitud con contenido vacío, solo espacios, de menos de 3
   caracteres o de más de 500 caracteres se rechaza y no se persiste, con independencia de las
   validaciones de la interfaz.
-- **Mecanismo de verificación**: pruebas `RES-001` a `RES-010` y `WF-005`; inspección de
-  `api/comments.php`; job SAST bloqueante con Semgrep para PHP, JavaScript, SQLi, XSS y OWASP;
-  prueba de regresión del defecto de comentarios en una fase posterior.
+- **Mecanismo de verificación**: pruebas `RES-001` a `RES-012`, `REG-001` a `REG-004` y
+  `VAL-001` a `VAL-011`; inspección de `api/comments.php`; job SAST bloqueante con Semgrep para PHP,
+  JavaScript, SQLi, XSS y OWASP. Las pruebas ejecutan los validadores reales, pero no realizan
+  peticiones HTTP ni consultas SQL.
 - **Relación con la especificación original**: RN-001, RN-002 y D-01.
-- **Estado actual**: **Parcial**. `src/modules/replies/ReplyService.php` valida respuestas con
-  `mb_strlen` (o `preg_match_all('/./us', ...)`) y rango 3–500. `api/comments.php` sigue usando
-  `strlen()`, un máximo de 1000 y no aplica mínimo; además acepta contenido que queda vacío después
-  de `trim()`. El job SAST está implementado pero no ejecutado local ni remotamente. Es un defecto
-  abierto y no se corrige en esta fase.
+- **Estado actual**: **Parcial**. `ReplyService` y `CommentInputValidator` aplican el rango 3–500
+  con medición de caracteres Unicode, rechazan contenido vacío, solo espacios ASCII o Unicode
+  (incluido NBSP) y entradas UTF-8 inválidas. `api/comments.php` invoca el validador compartido
+  antes del `INSERT`. La validación del defecto queda corregida, pero SEC-001 sigue parcial porque
+  no hay prueba HTTP ni de persistencia real y el SAST no se ejecutó en esta fase.
 
 ### SEC-002 — Operaciones destructivas autorizadas
 
@@ -150,9 +151,9 @@ demuestra la ausencia de vulnerabilidades de autorización o de lógica de negoc
 ## 4. Fuera de alcance de esta especificación
 
 - Implementar autenticación, autorización, imágenes o denuncias.
-- Corregir el defecto de `api/comments.php` o las migraciones.
+- Modificar el esquema o las migraciones.
 - Configurar protección de ramas, `CODEOWNERS` o required checks (fase posterior).
-- Ejecutar despliegues.
+- Ejecutar despliegues reales.
 
 ## 5. Advertencia de alcance
 

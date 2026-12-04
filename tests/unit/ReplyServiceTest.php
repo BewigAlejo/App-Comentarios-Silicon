@@ -199,3 +199,38 @@ test_case(
         assert_same(0, $comments->existsCalls, 'La validación debe ocurrir antes de consultar la existencia');
     }
 );
+
+test_case(
+    'RES-011',
+    'RN-002, SEC-001, D-01',
+    'Respuesta compuesta solo por NBSP rechazada',
+    'content=3 NBSP (U+00A0)',
+    'InvalidArgumentException y ninguna escritura',
+    function (): void {
+        [$service, , $replies] = make_reply_service();
+        assert_throws(
+            fn () => $service->create(1, 'Ana', str_repeat("\u{00A0}", 3)),
+            InvalidArgumentException::class,
+            'vacía'
+        );
+        assert_same(0, count($replies->created));
+    }
+);
+
+test_case(
+    'RES-012',
+    'RN-002, SEC-001, D-01',
+    'Respuesta compuesta solo por espacios Unicode mixtos rechazada',
+    'content=NBSP, em space e ideographic space',
+    'InvalidArgumentException y ninguna escritura',
+    function (): void {
+        [$service, , $replies] = make_reply_service();
+        $content = "\u{00A0}\u{2003}\u{3000}";
+        assert_throws(
+            fn () => $service->create(1, 'Ana', $content),
+            InvalidArgumentException::class,
+            'vacía'
+        );
+        assert_same(0, count($replies->created));
+    }
+);
