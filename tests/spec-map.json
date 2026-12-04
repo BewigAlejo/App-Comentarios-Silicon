@@ -1,0 +1,230 @@
+{
+  "spec": [
+    "spec-001-publicar-comentarios/requirements.md",
+    "spec-001-publicar-comentarios/desing.md",
+    "spec-002-seguridad/requirements.md"
+  ],
+  "generated": "2026-12-03",
+  "note": "Mapa actualizado tras la corrección de validación de la Fase 4. Un requisito marcado como automated o partial solo se considera verificado si sus pruebas existen y aparecen como PASS en tests/results/latest.json. Las brechas pendientes están declaradas y no equivalen a cobertura funcional completa.",
+  "requirements": {
+    "RN-001": {
+      "status": "automated",
+      "tests": ["RES-003", "RES-004", "RES-005", "RES-006", "RES-007", "RES-008", "REG-001", "REG-002", "VAL-001", "VAL-002", "VAL-003", "VAL-004", "VAL-005", "VAL-011"],
+      "justification": "ReplyService y CommentInputValidator aplican el rango 3-500 por caracteres Unicode. Las pruebas cubren fronteras ASCII y multibyte, y REG-004 verifica que el endpoint usa el validador compartido."
+    },
+    "RN-002": {
+      "status": "automated",
+      "tests": ["RES-001", "RES-002", "RES-011", "RES-012", "REG-003", "VAL-006", "VAL-007", "VAL-008", "VAL-009", "VAL-011"],
+      "justification": "Ambos validadores rechazan contenido vacío, solo espacios ASCII y solo espacios Unicode, incluido NBSP. VAL-008 y VAL-009 cubren UTF-8 inválido y entradas incompletas."
+    },
+    "RN-003": {
+      "status": "pending_test",
+      "tests": [],
+      "justification": "ReplyRepository asigna autor y NOW(); no hay prueba automatizada sin base de datos en esta línea base."
+    },
+    "RN-004": {
+      "status": "partial",
+      "tests": ["RES-009"],
+      "justification": "Se prueba el rechazo de un destino inexistente; la ausencia estructural de respuestas a respuestas no se ejercita con prueba automatizada."
+    },
+    "RN-005": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "La funcionalidad de imágenes solo tiene andamiaje estructural."
+    },
+    "RN-006": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "La publicación conjunta de texto e imagen no está implementada."
+    },
+    "RN-007": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existen validaciones de formato ni tamaño de imagen implementadas."
+    },
+    "RN-008": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe asociación persistida entre imagen y comentario."
+    },
+    "RN-009": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "La funcionalidad de denuncias solo tiene andamiaje estructural."
+    },
+    "RN-010": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No hay registro persistente de denuncias asociadas a un comentario."
+    },
+    "RN-011": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe flujo de denuncias que pueda verificarse contra la conservación del comentario."
+    },
+    "RN-012": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No está implementado el conjunto limitado de motivos de denuncia."
+    },
+    "F-RES-001": {
+      "status": "partial",
+      "tests": ["RES-001", "RES-002", "RES-003", "RES-004", "RES-005", "RES-006", "RES-007", "RES-008", "RES-009", "RES-010"],
+      "justification": "La validación de respuestas está cubierta a nivel de servicio con dobles; persistencia real, API HTTP y visualización no se ejercitan."
+    },
+    "F-RES-001-CA-1": {
+      "status": "partial",
+      "tests": ["RES-004", "RES-005", "RES-007", "RES-009"],
+      "manual_evidence": ["docs/evidencias/semana-06/FRES001-CA1-evidencia-RUN-20261128_010027.md"],
+      "justification": "Se cubre validación, aceptación y delegación al repositorio con dobles; la persistencia real y la visualización no se demuestran con un doble. La revalidación HTTP de Semana 6 se incorpora como evidencia manual complementaria, sin reemplazar la cobertura automatizada parcial."
+    },
+    "F-RES-001-CA-2": {
+      "status": "partial",
+      "tests": ["RES-006"],
+      "justification": "El servicio rechaza 501 caracteres con el mensaje requerido; la respuesta HTTP y la interfaz no se ejercitan."
+    },
+    "F-RES-001-CA-3": {
+      "status": "automated",
+      "tests": ["RES-001", "RES-002", "RES-011", "RES-012"]
+    },
+    "F-RES-001-CA-4": {
+      "status": "automated",
+      "tests": ["RES-003"]
+    },
+    "F-RES-001-CA-5": {
+      "status": "pending_test",
+      "tests": [],
+      "justification": "La interfaz de un solo nivel no está automatizada; el diseño y el esquema son evidencia estructural, no ejecución."
+    },
+    "F-COM-003": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "src/modules/images/ contiene solo andamiaje sin validaciones ni almacenamiento."
+    },
+    "F-COM-003-CA-1": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe publicación de comentario con imagen."
+    },
+    "F-COM-003-CA-2": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "El flujo de publicación de comentarios no está implementado como servicio probado."
+    },
+    "F-COM-003-CA-3": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existen validaciones de formato de imagen."
+    },
+    "F-COM-003-CA-4": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe validación de tamaño de imagen."
+    },
+    "F-COM-003-CA-5": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe operación conjunta texto-imagen que rechazar."
+    },
+    "F-COM-003-CA-6": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe gestión de imágenes asociadas."
+    },
+    "F-DEN-001": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "src/modules/reports/ contiene solo andamiaje sin validaciones ni persistencia."
+    },
+    "F-DEN-001-CA-1": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe registro de denuncias."
+    },
+    "F-DEN-001-CA-2": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe selección de motivos en el backend."
+    },
+    "F-DEN-001-CA-3": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe validación de motivo obligatorio."
+    },
+    "F-DEN-001-CA-4": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe flujo de denuncias que permita verificar la conservación del comentario."
+    },
+    "F-DEN-001-CA-5": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "No existe asociación persistida entre denuncia y comentario."
+    },
+    "D-01": {
+      "status": "partial",
+      "tests": ["RES-001", "RES-003", "RES-006", "RES-009", "RES-010", "RES-011", "RES-012", "REG-001", "REG-002", "REG-003", "REG-004", "VAL-001", "VAL-002", "VAL-003", "VAL-004", "VAL-005", "VAL-006", "VAL-007", "VAL-008", "VAL-009", "VAL-010", "VAL-011"],
+      "justification": "La validación de servidor fue corregida y el endpoint invoca validate_comment_input antes del INSERT. No se ejecutaron peticiones HTTP ni SQL reales, por lo que la persistencia efectiva sigue sin demostrarse."
+    },
+    "D-02": {
+      "status": "partial",
+      "tests": ["RES-009"],
+      "justification": "Se verifica que el destino sea un comentario existente; no hay prueba automatizada de que el esquema impida responder a una respuesta."
+    },
+    "D-03": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "El almacenamiento de imágenes no está implementado."
+    },
+    "D-04": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "La operación completa comentario-imagen no está implementada."
+    },
+    "D-05": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "El registro independiente de denuncias no está implementado."
+    },
+    "D-06": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "El conjunto limitado de motivos de denuncia no está implementado."
+    },
+    "SEC-001": {
+      "status": "partial",
+      "tests": ["RES-001", "RES-002", "RES-003", "RES-006", "RES-007", "RES-008", "RES-010", "RES-011", "RES-012", "WF-005", "REG-001", "REG-002", "REG-003", "REG-004", "VAL-001", "VAL-002", "VAL-003", "VAL-004", "VAL-005", "VAL-006", "VAL-007", "VAL-008", "VAL-009", "VAL-011"],
+      "justification": "La validación de contenido fue corregida en comentarios y respuestas, con rechazo de espacios Unicode y UTF-8 inválido. Sigue parcial: Semgrep no se ejecutó en esta fase y no hay prueba HTTP ni de persistencia que demuestre el rechazo extremo a extremo."
+    },
+    "SEC-002": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "api/comments.php implementa DELETE sin autorización; debe denegarse o protegerse antes de considerarse cumplido."
+    },
+    "SEC-003": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "Ambos endpoints envían Access-Control-Allow-Origin: *; no existe política de orígenes configurada."
+    },
+    "SEC-004": {
+      "status": "partial",
+      "tests": ["CFG-001", "CFG-002", "CFG-003", "WF-001", "WF-004"],
+      "justification": "La configuración segura y Gitleaks local están comprobados; el job secrets está definido e implementado con Gitleaks 8.30.1 y checksum oficial. Su ejecución remota y su obligatoriedad mediante protección de rama siguen pendientes."
+    },
+    "SEC-005": {
+      "status": "pending_implementation",
+      "tests": [],
+      "justification": "Las validaciones de seguridad de imágenes dependen de una funcionalidad todavía no implementada."
+    },
+    "SEC-006": {
+      "status": "partial",
+      "tests": ["WF-002", "WF-003", "WF-004"],
+      "justification": "El workflow implementa Dependency Review para PR con umbral high, detección de manifiestos de aplicación y verificación de acciones fijadas por SHA. No hay dependencias de aplicación actuales; Dependency Review no se ejecutó localmente ni remotamente y no existe protección de rama. Un inventario vacío no constituye una auditoría SCA satisfactoria."
+    },
+    "SEC-007": {
+      "status": "pending_test",
+      "tests": [],
+      "justification": "Es un control de proceso de revisión humana; no se automatiza en esta fase y requiere configuración de rama en una fase posterior."
+    }
+  }
+}

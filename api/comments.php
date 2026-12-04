@@ -4,7 +4,7 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, DELETE');
 header('Access-Control-Allow-Headers: Content-Type');
 
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../src/bootstrap.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -37,29 +37,26 @@ switch ($method) {
 }
 
 function getComments($pdo) {
-    $stmt = $pdo->query("SELECT id, author, content, created_at FROM comments ORDER BY created_at DESC");
-    $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $commentRepository = new CommentRepository($pdo);
+    $replyRepository = new ReplyRepository($pdo);
+    $queryService = new CommentQueryService($commentRepository, $replyRepository);
+    $comments = $queryService->getComments();
     echo json_encode(['success' => true, 'comments' => $comments]);
 }
 
 function createComment($pdo) {
     $input = json_decode(file_get_contents('php://input'), true);
-    
-    if (empty($input['author']) || empty($input['content'])) {
+    $validation = validate_comment_input($input);
+
+    if (!$validation['ok']) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Nombre y contenido son requeridos']);
+        echo json_encode(['success' => false, 'error' => $validation['error']]);
         return;
     }
-    
-    $author = trim($input['author']);
-    $content = trim($input['content']);
-    
-    if (strlen($author) > 100 || strlen($content) > 1000) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Datos exceden el límite permitido']);
-        return;
-    }
-    
+
+    $author = $validation['author'];
+    $content = $validation['content'];
+
     $stmt = $pdo->prepare("INSERT INTO comments (author, content, created_at) VALUES (?, ?, NOW())");
     $stmt->execute([$author, $content]);
     
